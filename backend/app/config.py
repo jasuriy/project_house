@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # (no scopes needed for public repos) raises that to 5,000.
     github_api_token: str = ""
 
+    # Optional. The GitHub OAuth App for "Continue with GitHub" (accounts step 4). Empty: GitHub
+    # sign-in is off and the pages do not show the button.
+    github_client_id: str = ""
+    github_client_secret: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

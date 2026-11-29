@@ -5,6 +5,7 @@ copy of the database cannot be used to log in. Functions that change data commit
 """
 
 import hashlib
+import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -13,9 +14,11 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.accounts.github_oauth import GitHubPerson
 from app.accounts.models import LoginFailure, Session, User
 from app.accounts.passwords import check_password, hash_password
-from app.accounts.schemas import LogIn, SignUp
+from app.accounts.schemas import USERNAME, LogIn, SignUp
+from app.catalog import RESERVED_USERNAMES
 from app.errors import AppError
 
 SESSION_LIFETIME = timedelta(days=30)
@@ -146,3 +149,86 @@ async def user_for_token(session: AsyncSession, token: str | None) -> User | Non
         .join(Session, Session.user_id == User.id)
         .where(Session.token_hash == _token_hash(token), Session.expires_at > func.now())
     )
+
+
+# --- GitHub (accounts step 4) ---------------------------------------------------------------------
+
+
+class GitHubFlowError(Exception):
+    """A GitHub sign-in or connect that cannot go on; `code` picks the message the page shows."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def _username_candidates(login: str) -> list[str]:
+    """Usernames to try for a new GitHub account: the login itself (lowercased, at most 30
+    characters, no hyphen at the end, padded to 3), then the same with -2, -3, ... (the base cut
+    short enough to keep the whole within 30). Reserved words are skipped."""
+    clean = re.sub(r"[^a-z0-9-]", "", login.lower()).strip("-") or "dev"
+    first = clean[:30].rstrip("-").ljust(3, "0")
+    base = clean[:27].rstrip("-").ljust(3, "0")
+    candidates = [first] + [f"{base}-{n}" for n in range(2, 100)]
+    return [c for c in candidates if USERNAME.fullmatch(c) and c not in RESERVED_USERNAMES]
+
+
+async def github_log_in(session: AsyncSession, person: GitHubPerson) -> tuple[User, str]:
+    """Logs in the account linked to this GitHub account, or creates one. Never links by email:
+    emails are not confirmed (A2), so the address may have been registered by someone else."""
+    user = await session.scalar(select(User).where(User.github_id == person.id))
+    if user is None:
+        if person.email is None:
+            raise GitHubFlowError("no_email")
+        if await session.scalar(select(User.id).where(User.email == person.email)):
+            raise GitHubFlowError("email_taken")
+        user = await _create_github_user(session, person)
+    else:
+        user.github_login = person.login  # people rename GitHub accounts; keep the link working
+    token = await _start_session(session, user.id)
+    await session.commit()
+    await session.refresh(user)
+    return user, token
+
+
+async def _create_github_user(session: AsyncSession, person: GitHubPerson) -> User:
+    """A new account for this GitHub account; the unique constraints decide clashes, so two
+    sign-ups at the same moment cannot take the same username or email."""
+    for username in _username_candidates(person.login):
+        user = User(
+            username=username,
+            display_name=(person.name or person.login).strip()[:60] or person.login[:60],
+            email=person.email,
+            github_id=person.id,
+            github_login=person.login,
+            avatar_url=person.avatar_url,
+        )
+        session.add(user)
+        try:
+            await session.flush()
+        except IntegrityError as exc:
+            await session.rollback()
+            broken = _broken_constraint(exc)
+            if broken == "uq_users_username":
+                continue  # taken: try the next one
+            if broken == "uq_users_email":
+                raise GitHubFlowError("email_taken") from exc
+            raise GitHubFlowError("failed") from exc  # linked by someone else this instant
+        return user
+    raise GitHubFlowError("failed")
+
+
+async def github_connect(session: AsyncSession, user: User, person: GitHubPerson) -> None:
+    """Links this GitHub account to the logged-in account, so GitHub logs them in from now on."""
+    owner = await session.scalar(select(User.id).where(User.github_id == person.id))
+    if owner is not None and owner != user.id:
+        raise GitHubFlowError("in_use")
+    user.github_id = person.id
+    user.github_login = person.login
+    if not user.avatar_url:
+        user.avatar_url = person.avatar_url
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise GitHubFlowError("in_use") from exc

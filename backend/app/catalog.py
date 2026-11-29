@@ -6,6 +6,8 @@ one place only.
 
 from fastapi import APIRouter
 
+from app.config import get_settings
+
 PROJECT_TYPES = {
     "web_app": "Web app",
     "website": "Website",
@@ -202,4 +204,8 @@ async def get_catalog() -> dict:
         "required_fields": REQUIRED_FIELDS,
         "tech": [{"name": n, "group": g, "icon": icon} for n, g, icon in TECH_CATALOG],
         "username_rules": {"pattern": USERNAME_PATTERN, "reserved": RESERVED_USERNAMES},
+        # Whether "Continue with GitHub" is set up (both OAuth settings present).
+        "github_sign_in": bool(
+            get_settings().github_client_id and get_settings().github_client_secret
+        ),
     }

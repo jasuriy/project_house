@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignUpForm } from "@/components/account/auth-forms";
 import { AuthShell, SwitchLine } from "@/components/account/auth-shell";
+import { githubStart } from "@/lib/github";
 import { safeNext, withNext } from "@/lib/next-path";
 import { fetchCatalog, getAccount } from "@/lib/server-api";
 
@@ -28,7 +29,7 @@ async function SignUp({ searchParams }: { searchParams: PageProps<"/signup">["se
   return (
     <>
       <SwitchLine question="Already have an account?" href={withNext("/login", next)} label="Log in" />
-      <SignUpForm rules={catalog.username_rules} next={next} />
+      <SignUpForm rules={catalog.username_rules} next={next} github={catalog.github_sign_in ? githubStart(next) : null} notice={null} />
     </>
   );
 }

@@ -16,6 +16,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
 for name in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"):
     os.environ[name] = "test"
 os.environ["SITE_ORIGIN"] = "http://test"  # the test client's own address
+os.environ["GITHUB_CLIENT_ID"] = "test-client-id"  # GitHub sign-in on; GitHub itself is faked
+os.environ["GITHUB_CLIENT_SECRET"] = "test-client-secret"
 
 from collections.abc import AsyncIterator, Iterator  # noqa: E402
 

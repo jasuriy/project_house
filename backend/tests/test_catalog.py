@@ -44,3 +44,10 @@ async def test_catalog_gives_the_username_rules_the_server_uses(client: AsyncCli
     assert set(rules["reserved"]) == set(RESERVED_USERNAMES)
     # The same pattern works in the browser: no Python-only syntax.
     assert "(?P" not in rules["pattern"] and r"\A" not in rules["pattern"]
+
+
+async def test_catalog_says_whether_github_sign_in_is_set_up(client: AsyncClient) -> None:
+    body = (await client.get("/api/v1/catalog")).json()
+
+    assert body["github_sign_in"] is True  # the tests set both OAuth settings
+    assert "test-client-secret" not in str(body)

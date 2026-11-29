@@ -123,3 +123,19 @@ the band and grid against `profile.html`, `profile-empty.html` (owner and `#visi
 `profile-long.html` at 1440 and 1920; the links (card author, byline, menu); Back from a project
 page and from the feed; an unknown username. Then the inspector (only what is new), the advisor,
 Bek. Deploy: Modal deploy first (new endpoint), check it answers, then push.
+
+## Next: author details and Edit profile (Bek, 2026-11-27)
+
+Decided, to build AFTER accounts step 4 (GitHub):
+- New profile fields, each shown under the name on the profile and changed on a new "Edit profile"
+  page: **bio** (up to 160 characters), **company / work**, **location**, and an **optional public
+  email** (a separate field, shown only when filled in; the login email stays private).
+- No website field (Bek left it out).
+- Not now: followers / following and achievements (they need a follow system and an achievements
+  list; separate features).
+- Idea to confirm when designing: on Connect GitHub (or GitHub sign-up), empty fields are filled
+  from the GitHub profile (bio, company, location), and the person can change them.
+- More ideas from Bek (2026-11-27, a LinkedIn profile as the example), to choose from when designing
+  Edit profile: a cover banner image; a headline under the name ("Computer Vision Engineer at
+  Techsphere"); an About section (longer than the bio); company and education with logos; an
+  "open to work" note. Bigger, later: profile view analytics, connections / followers.

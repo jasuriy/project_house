@@ -20,6 +20,7 @@ export type Catalog = {
   tech: { name: string; group: string; icon: string | null }[];
   // The server's username rules, so the sign-up page checks with exactly the same ones.
   username_rules: { pattern: string; reserved: string[] };
+  github_sign_in: boolean; // "Continue with GitHub" is set up on the server
 };
 
 // The fields a person edits in the form (sent with POST /projects on Render).

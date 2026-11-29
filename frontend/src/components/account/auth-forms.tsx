@@ -7,6 +7,7 @@ import { card } from "@/components/page/parts";
 import { Field, TextField } from "@/components/ui/form";
 import { ApiError, api, type Catalog } from "@/lib/api";
 import { safeNext } from "@/lib/next-path";
+import { GitHubButton, GitHubNotice, OrLine } from "./github-parts";
 
 // The sign-up and login forms (accounts step 2, docs/design/accounts-screens/brief.md).
 // - The page checks the fields itself when the button is pressed: every problem at once, in plain
@@ -109,6 +110,24 @@ function SubmitButton({ pending, label, pendingLabel }: { pending: boolean; labe
   );
 }
 
+/** What the pages hand the forms about GitHub: the button's address (null: GitHub sign-in off) and
+ * the message a return from GitHub brought. */
+export type GitHubProps = { github: string | null; notice: { text: string; ok?: boolean } | null };
+
+function GitHubTop({ github, notice }: GitHubProps) {
+  return (
+    <>
+      {notice && <GitHubNotice {...notice} />}
+      {github && (
+        <>
+          <GitHubButton href={github} />
+          <OrLine />
+        </>
+      )}
+    </>
+  );
+}
+
 function FormCard({ onSubmit, pending, children }: { onSubmit: (e: FormEvent<HTMLFormElement>) => void; pending: boolean; children: ReactNode }) {
   // method="post": pressing Enter before the page's script has loaded would otherwise send the
   // fields, the password included, in the address (a GET). A POST to the page sends nothing anywhere else.
@@ -124,7 +143,7 @@ function FormCard({ onSubmit, pending, children }: { onSubmit: (e: FormEvent<HTM
 const SIGN_UP_FIELDS = ["name", "username", "email", "password"] as const;
 type SignUpField = (typeof SIGN_UP_FIELDS)[number];
 
-export function SignUpForm({ rules, next }: { rules: Catalog["username_rules"]; next: string }) {
+export function SignUpForm({ rules, next, github, notice }: { rules: Catalog["username_rules"]; next: string } & GitHubProps) {
   const [values, setValues] = useState<Record<SignUpField, string>>({ name: "", username: "", email: "", password: "" });
   const [shown, setShown] = useState<Errors<SignUpField>>({}); // problems on screen
   const [taken, setTaken] = useState<{ username?: string; email?: string }>({}); // the server's "taken"
@@ -213,6 +232,7 @@ export function SignUpForm({ rules, next }: { rules: Catalog["username_rules"]; 
 
   return (
     <FormCard onSubmit={submit} pending={pending}>
+      <GitHubTop github={github} notice={notice} />
       <Field id="name" label="Name" message={shown.name} announce={false}>
         <TextField id="name" name="name" autoComplete="name" value={values.name} onChange={change("name")} maxLength={60} invalid={!!shown.name} describedBy="name-message" />
       </Field>
@@ -246,7 +266,7 @@ export function SignUpForm({ rules, next }: { rules: Catalog["username_rules"]; 
 const LOG_IN_FIELDS = ["email", "password"] as const;
 type LogInField = (typeof LOG_IN_FIELDS)[number];
 
-export function LogInForm({ next }: { next: string }) {
+export function LogInForm({ next, github, notice }: { next: string } & GitHubProps) {
   const [values, setValues] = useState<Record<LogInField, string>>({ email: "", password: "" });
   const [shown, setShown] = useState<Errors<LogInField>>({});
   const [alert, setAlert] = useState<string | null>(null);
@@ -288,6 +308,7 @@ export function LogInForm({ next }: { next: string }) {
 
   return (
     <FormCard onSubmit={submit} pending={pending}>
+      <GitHubTop github={github} notice={notice} />
       <Field id="email" label="Email" message={shown.email} announce={false}>
         <TextField id="email" name="email" type="email" autoComplete="username" value={values.email} onChange={change("email")} maxLength={254} invalid={!!shown.email} describedBy="email-message" />
       </Field>

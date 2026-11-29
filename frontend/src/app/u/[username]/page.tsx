@@ -3,25 +3,33 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
+import { GitHubNotice } from "@/components/account/github-parts";
 import { FeedHeader, ProjectCardView } from "@/components/feed/feed";
 import { card, primaryButton } from "@/components/page/parts";
 import { ProfileHead } from "@/components/profile/profile-head";
 import { BackLink } from "@/components/project/back-link";
+import { githubMessage, githubStart } from "@/lib/github";
 import { fetchCatalog, fetchProfile, getAccount } from "@/lib/server-api";
 
 // A person's profile (/u/<username>, design: docs/design/profile-page/). Read on every request
 // (fresh signed poster links), so the part that reads it sits inside a Suspense boundary.
-export default function ProfilePage({ params }: PageProps<"/u/[username]">) {
+export default function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
   return (
     <div className="min-h-screen">
       <Suspense fallback={<FeedHeader />}>
-        <ProfileView params={params} />
+        <ProfileView params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ProfileView({ params }: { params: PageProps<"/u/[username]">["params"] }) {
+async function ProfileView({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/u/[username]">["params"];
+  searchParams: PageProps<"/u/[username]">["searchParams"];
+}) {
   const { username } = await params;
   const catalog = await fetchCatalog();
   // An address no username could have never reaches the API.
@@ -32,6 +40,9 @@ async function ProfileView({ params }: { params: PageProps<"/u/[username]">["par
   if (!profile) notFound();
   const { user, projects } = profile;
   const isOwner = account.state === "in" && account.me.username === user.username;
+  // After Connect GitHub the API sends the owner back here with ?github=<code>.
+  const notice = isOwner ? githubMessage((await searchParams).github) : null;
+  const connectHref = isOwner && catalog.github_sign_in ? githubStart(`/u/${user.username}`, "connect") : null;
   return (
     <>
       <title>{`${user.display_name} (@${user.username}) - Prostagram`}</title>
@@ -44,7 +55,12 @@ async function ProfileView({ params }: { params: PageProps<"/u/[username]">["par
       />
       <main className="mx-auto flex max-w-[1920px] flex-col px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
         <BackLink />
-        <ProfileHead user={user} />
+        {notice && (
+          <div className="mb-[16px] max-w-[640px]">
+            <GitHubNotice {...notice} />
+          </div>
+        )}
+        <ProfileHead user={user} connectHref={connectHref} />
         <h2 className="sr-only">Projects</h2>
         {projects.length === 0 ? (
           <ProfileEmpty name={user.display_name} isOwner={isOwner} />

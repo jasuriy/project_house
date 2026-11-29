@@ -10,7 +10,8 @@ import { monthYear } from "@/lib/catalog";
 
 const fact = "inline-flex h-[32px] items-center gap-[8px] text-body text-muted";
 
-export function ProfileHead({ user }: { user: Profile["user"] }) {
+/** `connectHref`: the owner's own profile without GitHub, when GitHub sign-in is set up. */
+export function ProfileHead({ user, connectHref }: { user: Profile["user"]; connectHref?: string | null }) {
   return (
     <section aria-labelledby="profile-name" className="flex items-center gap-[24px] border-b border-line pb-[24px]">
       {/* The ring is drawn 4px outside the photo; the margin puts its outer edge on the page's 48px line. */}
@@ -33,6 +34,18 @@ export function ProfileHead({ user }: { user: Profile["user"] }) {
                 <GitHubIcon size={16} />
                 {user.github_login}
                 <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
+              </a>
+            </li>
+          )}
+          {!user.github_login && connectHref && (
+            <li>
+              {/* Where the GitHub link appears once connected (Bek, 2026-11-27). Only the owner sees it. */}
+              <a
+                href={connectHref}
+                className={`${fact} rounded-[8px] font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+              >
+                <GitHubIcon size={16} />
+                Connect GitHub
               </a>
             </li>
           )}
