@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit profile - Prostagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Design mockup: the Edit profile page (/settings/profile), owner only, desktop 1440 and 1920.
+     States: default = filled; #empty = a new email account; #errors; #saving. Header, field kit and buttons come from ../accounts-screens/auth.css. Not app code. -->
+<link rel="stylesheet" href="../accounts-screens/auth.css">
+<style>
+:root { --chip: #f1f0fa; --gc: 16px; --gs: 12px; }
+@media (min-width: 106.25rem) { :root { --gc: 24px; --gs: 16px; } }
+
+main { max-width: 1920px; margin: 0 auto; padding: 16px 48px 48px; }
+/* BackLink (back-link.tsx, D33): here it steps back to the profile the person came from. */
+.back { display: flex; width: fit-content; height: 32px; align-items: center; gap: 6px; margin: -4px 0 calc(var(--gs) - 4px); border-radius: 8px; font-size: var(--fs-body); font-weight: 500; color: var(--muted); }
+.back:hover { color: var(--ink); }
+.title { font-size: var(--fs-title); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.lead { margin-top: 8px; font-size: var(--fs-body); color: var(--muted); }
+.lead a { font-weight: 500; color: var(--primary-strong); text-underline-offset: 4px; }
+.lead a:hover { text-decoration: underline; }
+
+/* 2 x 2 grid of section cards: each row starts on one line; every card is as tall as its content. */
+.cols { margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gc); align-items: start; }
+/* One column below 1100px, the app's one-column breakpoint (D30). Phone design itself is deferred. */
+@media (max-width: 68.74rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.section { display: flex; flex-direction: column; gap: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: var(--pi); }
+.section__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px; }
+.section__title { font-size: var(--fs-h); line-height: 28px; font-weight: 600; }
+
+/* Label row with a counter on the right. */
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.count { font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--muted); font-variant-numeric: tabular-nums; }
+textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 1.6; resize: vertical; }
+
+/* Quiet buttons (the GitHub button's look at 40px / 13px), used for the image actions. */
+.btn-quiet2 { display: inline-flex; height: 40px; align-items: center; gap: 8px; border-radius: 8px; border: 1px solid var(--box-line); background: var(--card); padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; transition: border-color .15s, background-color .15s; }
+.btn-quiet2:hover { border-color: #a9a7c0; background: var(--page); }
+.btn-text { display: inline-flex; height: 40px; align-items: center; border-radius: 8px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.btn-text:hover { background: var(--page); color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Banner: the profile's 12:1 frame. Empty = dashed outline, the edit-in-place cue of the upload page. */
+.banner-frame { width: 100%; aspect-ratio: 12 / 1; border-radius: 16px; overflow: hidden; background: var(--chip); }
+.banner-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Empty: the frame is the upload button (click or drop a file), like the upload page's video slot. */
+.banner-frame--empty { width: 100%; aspect-ratio: auto; min-height: 72px; padding: 12px 16px; outline: 1px dashed #a9a7c0; outline-offset: -1px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-cap); font-weight: 600; color: var(--primary-strong); cursor: pointer; transition: background-color .15s, outline-color .15s; }
+.banner-frame--empty:hover { background: var(--badge); outline-color: var(--primary); }
+.photo-row { display: flex; align-items: center; gap: 16px; }
+.photo { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #cfcbf6; margin: 4px; }
+.photo--initial { display: inline-flex; align-items: center; justify-content: center; background: var(--badge); color: var(--primary-ink); font-size: 32px; font-weight: 600; }
+
+/* Open to work: a real checkbox with its label; the whole row is the 44px target. */
+/* The checkbox and its label are the target; the row is 44px tall. */
+.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0 0; }
+.check__label { cursor: pointer; }
+.check input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+.check__label { font-size: var(--fs-body); font-weight: 500; color: var(--ink); }
+.check__hint { display: block; font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 400; color: var(--muted); }
+
+.actions { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+.submit { width: auto; padding: 0 24px; }
+.saved-note { font-size: var(--fs-cap); color: var(--muted); }
+.mini { display: inline-flex; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; background: var(--badge); color: var(--primary-ink); align-items: center; justify-content: center; font-weight: 600; }
+.mini img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="bar">
+    <a class="logo" href="/"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="4" fill="#4F46E5"/><rect x="8" y="8" width="13" height="13" rx="4" fill="#8B5CF6" fill-opacity="0.9"/></svg>Prostagram</a>
+    <nav class="account" aria-label="Account">
+      <a class="btn-primary" href="/new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add project</a>
+      <button class="avatar-btn" type="button" aria-label="Account menu" aria-expanded="false"><span class="mini" id="mini" aria-hidden="true"><img src="../profile-page/author.jpg" alt=""></span></button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <a class="back" href="profile.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back</a>
+  <h1 class="title">Edit profile</h1>
+
+  <form id="form" novalidate>
+    <div class="cols">
+        <section class="section" aria-labelledby="s1">
+          <div class="section__head"><h2 class="section__title" id="s1">Photo and banner</h2></div>
+          <div class="field">
+            <span class="field__label">Photo</span>
+            <div class="photo-row">
+              <span id="photo-slot"></span>
+              <div>
+                <div class="row">
+                  <button type="button" class="btn-quiet2" aria-describedby="photo-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span id="photo-btn">Change photo</span></button>
+                  <button type="button" class="btn-text" id="photo-remove" aria-label="Remove photo">Remove</button>
+                </div>
+                <p class="field__hint" id="photo-hint" style="margin-top:6px">JPG, PNG or WebP, up to 5 MB. A square photo works best.</p>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__label" id="banner-label">Banner</span>
+            <div class="banner-frame" id="banner-frame"><img src="banner-sample.svg" alt="Your banner"></div>
+            <div class="row" id="banner-actions">
+              <button type="button" class="btn-quiet2" aria-describedby="banner-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span id="banner-btn">Change banner</span></button>
+              <button type="button" class="btn-text" id="banner-remove" aria-label="Remove banner">Remove</button>
+            </div>
+            <p class="field__hint" id="banner-hint">JPG, PNG or WebP, up to 10 MB. Wide images work best: 3600 x 300.</p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="s3">
+          <div class="section__head">
+            <h2 class="section__title" id="s3">About you</h2>
+          </div>
+          <div class="field">
+            <div class="label-row"><label class="field__label" for="headline">Headline</label><span class="count" id="headline-count" aria-hidden="true"></span></div>
+            <input class="box" id="headline" name="headline" maxlength="80" aria-describedby="headline-limit" placeholder="e.g. Computer vision engineer" value="Computer vision engineer: anomaly detection and dense registration"><span class="sr-only" id="headline-limit">Up to 80 characters.</span>
+          </div>
+          <div class="field">
+            <div class="label-row"><label class="field__label" for="bio">Bio</label><span class="count" id="bio-count" aria-hidden="true"></span></div>
+            <textarea class="box" id="bio" name="bio" maxlength="160" rows="3" aria-describedby="bio-limit" placeholder="A sentence or two about you and what you build">I build inspection systems that find defects on factory lines from one camera. Open-source tools on the side.</textarea><span class="sr-only" id="bio-limit">Up to 160 characters.</span>
+          </div>
+          <div class="check"><input type="checkbox" id="open" name="open_to_work" checked aria-describedby="open-hint"><div><label class="check__label" for="open">Open to work</label><p class="check__hint" id="open-hint">Shows an "Open to work" badge next to your name.</p></div></div>
+        </section>
+
+        <section class="section" aria-labelledby="s2">
+          <div class="section__head"><h2 class="section__title" id="s2">Name and username</h2></div>
+          <div class="field">
+            <label class="field__label" for="name">Name</label>
+            <input class="box" id="name" name="display_name" maxlength="60" autocomplete="name" value="Jasurbek">
+          </div>
+          <div class="field">
+            <label class="field__label" for="username">Username</label>
+            <input class="box" id="username" name="username" maxlength="30" autocomplete="username" spellcheck="false" value="jasurbek" aria-describedby="username-msg">
+            <p class="field__hint" id="username-msg">Your profile address: <span id="addr-host"></span>/u/<b id="addr-name">jasurbek</b>. Changing the username changes this address.</p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="s4">
+          <div class="section__head"><h2 class="section__title" id="s4">Details</h2></div>
+          <div class="field">
+            <label class="field__label" for="company">Company or work</label>
+            <input class="box" id="company" name="company" maxlength="60" autocomplete="organization" placeholder="e.g. Techsphere" value="Techsphere">
+          </div>
+          <div class="field">
+            <label class="field__label" for="location">Location</label>
+            <input class="box" id="location" name="location" maxlength="60" placeholder="e.g. Tashkent, Uzbekistan" value="Tashkent, Uzbekistan">
+          </div>
+          <div class="field">
+            <label class="field__label" for="email">Public email</label>
+            <input class="box" id="email" name="public_email" type="email" maxlength="254" autocomplete="off" placeholder="e.g. you@example.com" value="jasurbek@techsphere.uz" aria-describedby="email-msg">
+            <p class="field__hint" id="email-msg">Shown on your profile. The email you log in with stays private.</p>
+          </div>
+        </section>
+    </div>
+
+    <div class="actions">
+      <button class="submit" type="submit" id="save">Save changes</button>
+      <span id="alert-slot"></span>
+    </div>
+  </form>
+</main>
+
+<script>
+// The states of the page (mockup only).
+const state = location.hash.slice(1);
+document.body.dataset.state = state;
+const $ = (id) => document.getElementById(id);
+const photo = (initial) => initial
+  ? `<span class="photo photo--initial" aria-hidden="true">D</span>`
+  : `<img class="photo" src="../profile-page/author.jpg" alt="Your photo" width="72" height="72">`;
+$("photo-slot").outerHTML = photo(state === "empty");
+
+if (state === "empty") {
+  $("mini").innerHTML = "D";
+  // The empty frame becomes the upload button; the separate button goes.
+  $("banner-frame").outerHTML = '<button type="button" class="banner-frame banner-frame--empty" id="banner-frame" aria-describedby="banner-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload a banner, or drop an image here</button>';
+  $("banner-actions").remove();
+  $("photo-btn").textContent = "Upload photo";
+  $("photo-remove").remove();
+  $("name").value = "Dilnoza Karimova"; $("username").value = "dilnoza";
+  for (const id of ["headline", "bio", "company", "location", "email"]) $(id).value = "";
+  $("open").checked = false;
+}
+if (state === "errors") {
+  $("username").value = "dilnoza";
+  $("username").setAttribute("aria-invalid", "true");
+  $("username-msg").className = "field__error";
+  $("username-msg").textContent = "This username is taken. Try another.";
+  $("email").value = "jasurbek@techsphere";
+  $("email").setAttribute("aria-invalid", "true");
+  $("email-msg").className = "field__error";
+  $("email-msg").textContent = "Enter an email like name@example.com.";
+  $("banner-hint").className = "field__error";
+  $("banner-hint").textContent = "This image is 14 MB. Choose one up to 10 MB.";
+}
+if (state === "saving") {
+  $("save").setAttribute("aria-disabled", "true");
+  $("save").innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Saving...`;
+}
+// The address hint: the site address is a setting (SITE_ORIGIN); the name follows what is typed.
+if ($("addr-host")) {
+  $("addr-host").textContent = "projecthouse-pied.vercel.app";
+  const sync = () => { $("addr-name").textContent = $("username").value.trim().toLowerCase() || "..."; };
+  sync(); $("username").addEventListener("input", sync);
+}
+// Counters are always shown, so the limit is known before typing (13px, muted).
+const count = (id, max) => { const n = $(id).value.length; $(id + "-count").textContent = `${n} / ${max}`; };
+for (const [id, max] of [["headline", 80], ["bio", 160]]) { count(id, max); $(id).addEventListener("input", () => count(id, max)); }
+</script>
+</body>
+</html>

@@ -133,9 +133,26 @@ Decided, to build AFTER accounts step 4 (GitHub):
 - No website field (Bek left it out).
 - Not now: followers / following and achievements (they need a follow system and an achievements
   list; separate features).
-- Idea to confirm when designing: on Connect GitHub (or GitHub sign-up), empty fields are filled
-  from the GitHub profile (bio, company, location), and the person can change them.
+- (An idea of mine, filling empty fields from GitHub, was dropped by Bek on 2026-11-29.)
 - More ideas from Bek (2026-11-27, a LinkedIn profile as the example), to choose from when designing
   Edit profile: a cover banner image; a headline under the name ("Computer Vision Engineer at
   Techsphere"); an About section (longer than the bio); company and education with logos; an
   "open to work" note. Bigger, later: profile view analytics, connections / followers.
+
+## Author details and Edit profile: Bek's answers (2026-11-29)
+
+1. **Fields on the profile:** bio (up to 160 characters), company / work, location, optional public
+   email (from 2026-11-27), plus **headline**, **open to work**, and a **cover banner**.
+2. **From GitHub:** nothing. Bek first said yes to filling empty fields at GitHub sign-up and
+   Connect, then removed it on 2026-11-29: it was my idea, and he asked only for the page.
+3. **Edit profile can change:** the four fields and the three extras above, the **display name**,
+   the **photo** (upload) and the **username** (Bek chose it knowing the profile address changes).
+4. **Entry point:** an "Edit profile" button at the right end of the profile band, owner only.
+
+Build in parts, one at a time (each: build, check, show Bek, ship):
+- **Part A, design:** one mockup set for all of it (profile with and without banner / details,
+  open to work, the Edit profile page and its states), so the layout is decided once. Bek approves.
+- **Part B, text details:** headline, bio, company, location, public email, open to work, display
+  name; Edit profile page. One migration.
+- **Part C, username change.**
+- **Part D, photo and banner upload** (R2, the same direct-upload flow as project posters).
