@@ -7,7 +7,7 @@ around the rule. Anything else becomes the feed.
 
 import re
 
-PAGES = re.compile(r"^/(?:new|projects/[a-z0-9-]{1,80}|u/[a-z0-9-]{1,30})?$")
+PAGES = re.compile(r"^/(?:new|settings/profile|projects/[a-z0-9-]{1,80}|u/[a-z0-9-]{1,30})?$")
 
 
 def safe_next(raw: str | None) -> str:

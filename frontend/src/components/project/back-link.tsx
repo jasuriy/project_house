@@ -17,15 +17,18 @@ type NavigationLike = {
 const isReadingPage = (path: string) => path === "/" || /^\/(projects|u)\/[^/]+$/.test(path);
 
 /**
- * The history entry just before this one in the tab when it is a page to read, else null.
+ * The history entry before this one in the tab when it is a page to read, else null. Entries of the
+ * page already on screen are passed over (the same address with another query: a profile after Save
+ * is /u/x?saved=1, with the earlier /u/x behind it), so Back never lands on the page you are on.
  * entries() lists only this site's pages, so another site never counts.
  */
 function readingEntryBefore(nav: NavigationLike): string | null {
-  const index = nav.currentEntry?.index ?? 0;
-  if (index < 1) return null;
-  const previous = nav.entries()[index - 1];
-  if (!previous?.url) return null;
-  return isReadingPage(new URL(previous.url).pathname) ? previous.key : null;
+  const entries = nav.entries();
+  const pathOf = (i: number) => (entries[i]?.url ? new URL(entries[i].url as string).pathname : null);
+  let index = (nav.currentEntry?.index ?? 0) - 1;
+  while (index >= 0 && pathOf(index) === window.location.pathname) index--;
+  const path = index >= 0 ? pathOf(index) : null;
+  return path !== null && isReadingPage(path) ? entries[index].key : null;
 }
 
 /**
@@ -33,9 +36,10 @@ function readingEntryBefore(nav: NavigationLike): string | null {
  * The logo already goes home, so Back does what the logo cannot: it returns to the page the reader
  * came from (the feed with its category, search and scroll; a project; a profile). In every other
  * case (a shared link opened fresh, the upload page after Render, the login page, a browser without
- * the Navigation API) it is a plain link to the feed.
+ * the Navigation API) it is a plain link to the feed, or to `fallback` (the Edit profile page: your
+ * own profile).
  */
-export function BackLink() {
+export function BackLink({ fallback = "/" }: { fallback?: string }) {
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     // Ctrl/Cmd/Shift-click and middle-click keep their own meaning (open in a new tab or window).
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -49,7 +53,7 @@ export function BackLink() {
   };
   return (
     <Link
-      href="/"
+      href={fallback}
       onClick={onClick}
       // focus-visible:outline-solid is needed: outline-none sets the outline style variable to none,
       // which focus-visible:outline-2 alone would reuse, leaving no ring.

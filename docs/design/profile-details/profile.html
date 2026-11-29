@@ -265,7 +265,10 @@ const PEOPLE = {
     company: "Uzbekistan Centre for Applied Robotics and AI", location: "Samarkand, Samarkand Region, Uzbekistan",
     email: "abdulazizkhon.rakhmatullaev@robotics-centre.uz", github: "abdulazizkhon-rakhmatullaev", joined: "Nov 2026", owner: false },
 };
-const view = location.hash.slice(1);
+// "-nobanner" on any view (e.g. #nobanner, #long-nobanner): the same view with no banner (Part B target).
+const hash = location.hash.slice(1);
+const noBanner = /(^|-)nobanner$/.test(hash);
+const view = hash.replace(/-?nobanner$/, "");
 const p = PEOPLE[view === "plain" ? "plain" : view === "long" ? "long" : "full"];
 const owner = view === "visitor" || view === "long" ? false : p.owner;
 const e = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
@@ -275,7 +278,7 @@ document.getElementById("mini").innerHTML = view === "plain" ? "D" : view === "l
 document.getElementById("photo-slot").outerHTML = p.photo
   ? `<img class="avatar" src="${p.photo}" alt="" width="96" height="96">`
   : `<span class="avatar avatar--initial" aria-hidden="true">${letter}</span>`;
-if (!p.banner) document.getElementById("banner").remove();
+if (!p.banner || noBanner) document.getElementById("banner").remove();
 document.getElementById("pn").textContent = p.name;
 document.getElementById("handle").textContent = "@" + p.username;
 if (!p.open) document.getElementById("open").remove();

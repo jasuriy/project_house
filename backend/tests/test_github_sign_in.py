@@ -316,11 +316,11 @@ async def test_a_taken_username_gets_the_next_number(
 
 
 def test_server_next_rule() -> None:
-    allowed = ["/", "/new", "/projects/reflex", "/u/jasuriy"]
+    allowed = ["/", "/new", "/settings/profile", "/projects/reflex", "/u/jasuriy"]
     refused = [
         "//evil.com", "/\\evil.com", "https://evil.com", "javascript:alert(1)", "/\t/evil.com",
         "/.//evil.com", "/x/..//evil.com", "/%2e%2e//evil.com", "/u/../new", "/settings",
-        "/new?x=1", "/projects/Reflex", "", None,
+        "/settings/profile/", "/settings/other", "/new?x=1", "/projects/Reflex", "", None,
     ]  # fmt: skip
     for path in allowed:
         assert safe_next(path) == path

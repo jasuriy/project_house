@@ -7,6 +7,7 @@ import { GitHubNotice } from "@/components/account/github-parts";
 import { FeedHeader, ProjectCardView } from "@/components/feed/feed";
 import { card, primaryButton } from "@/components/page/parts";
 import { ProfileHead } from "@/components/profile/profile-head";
+import { SavedNotice } from "@/components/profile/saved-notice";
 import { BackLink } from "@/components/project/back-link";
 import { githubMessage, githubStart } from "@/lib/github";
 import { fetchCatalog, fetchProfile, getAccount } from "@/lib/server-api";
@@ -40,8 +41,11 @@ async function ProfileView({
   if (!profile) notFound();
   const { user, projects } = profile;
   const isOwner = account.state === "in" && account.me.username === user.username;
-  // After Connect GitHub the API sends the owner back here with ?github=<code>.
-  const notice = isOwner ? githubMessage((await searchParams).github) : null;
+  // After Connect GitHub the API sends the owner back here with ?github=<code>; after Save on the
+  // Edit page the browser comes with ?saved=1. Visitors never see either.
+  const query = await searchParams;
+  const saved = query.saved === "1" ? { text: "Profile saved.", ok: true } : null;
+  const notice = isOwner ? (githubMessage(query.github) ?? saved) : null;
   const connectHref = isOwner && catalog.github_sign_in ? githubStart(`/u/${user.username}`, "connect") : null;
   return (
     <>
@@ -55,12 +59,17 @@ async function ProfileView({
       />
       <main className="mx-auto flex max-w-[1920px] flex-col px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
         <BackLink />
-        {notice && (
-          <div className="mb-[16px] max-w-[640px]">
-            <GitHubNotice {...notice} />
-          </div>
-        )}
-        <ProfileHead user={user} connectHref={connectHref} />
+        {notice &&
+          (notice === saved ? (
+            <SavedNotice>
+              <GitHubNotice {...notice} />
+            </SavedNotice>
+          ) : (
+            <div className="mb-[16px] max-w-[640px]">
+              <GitHubNotice {...notice} />
+            </div>
+          ))}
+        <ProfileHead user={user} isOwner={isOwner} connectHref={connectHref} />
         <h2 className="sr-only">Projects</h2>
         {projects.length === 0 ? (
           <ProfileEmpty name={user.display_name} isOwner={isOwner} />

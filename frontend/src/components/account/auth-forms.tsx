@@ -22,7 +22,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 type Errors<K extends string> = Partial<Record<K, string | null>>;
 
 /** Turns any failure into what the person sees: a field message, or one message above the button. */
-function readFailure(error: unknown): { field?: string; message: string } {
+export function readFailure(error: unknown): { field?: string; message: string } {
   if (!(error instanceof ApiError) || error.status >= 500 || error.code === "network_error") return { message: OFFLINE };
   if (error.code === "validation_error") {
     // "field: Value error, message" from the API (it reports the first bad field only).
@@ -33,7 +33,7 @@ function readFailure(error: unknown): { field?: string; message: string } {
   return { message: error.message };
 }
 
-function focusFirst(order: readonly string[], errors: Record<string, string | null | undefined>) {
+export function focusFirst(order: readonly string[], errors: Record<string, string | null | undefined>) {
   const first = order.find((id) => errors[id]);
   if (first) document.getElementById(first)?.focus();
   return !!first;
@@ -87,7 +87,7 @@ function PasswordField({
 }
 
 /** An answer that belongs to no field. Rendered with key={attempt}, so a repeat is a new alert and is read again. */
-function FormAlert({ message }: { message: string | null }) {
+export function FormAlert({ message }: { message: string | null }) {
   if (!message) return null;
   return (
     <p role="alert" className="flex gap-[8px] rounded-[10px] border border-danger-line bg-danger-bg px-[12px] py-[10px] text-body text-danger">
@@ -97,12 +97,22 @@ function FormAlert({ message }: { message: string | null }) {
   );
 }
 
-function SubmitButton({ pending, label, pendingLabel }: { pending: boolean; label: string; pendingLabel: string }) {
+export function SubmitButton({
+  pending,
+  label,
+  pendingLabel,
+  className = "w-full",
+}: {
+  pending: boolean;
+  label: string;
+  pendingLabel: string;
+  className?: string;
+}) {
   return (
     <button
       type="submit"
       aria-disabled={pending || undefined}
-      className={`inline-flex h-[44px] w-full items-center justify-center gap-[8px] rounded-[10px] bg-primary text-body font-semibold text-white shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)] outline-none transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${pending ? "cursor-progress" : ""}`}
+      className={`inline-flex h-[44px] ${className} items-center justify-center gap-[8px] rounded-[10px] bg-primary text-body font-semibold text-white shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)] outline-none transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${pending ? "cursor-progress" : ""}`}
     >
       {pending && <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
       {pending ? pendingLabel : label}

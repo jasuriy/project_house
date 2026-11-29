@@ -148,7 +148,12 @@ export function TextField({
   );
 }
 
-/** A text area of a fixed height (it scrolls inside; a corner handle can make it taller). */
+/**
+ * A text area of a fixed height (it scrolls inside; a corner handle can make it taller). `hintId`
+ * is what explains it while it is valid; `className` replaces the default line height. With
+ * `oneParagraph`, every new line typed or pasted becomes a space on the spot (one character for one,
+ * so the caret stays where it was).
+ */
 export function TextAreaField({
   id,
   value,
@@ -158,7 +163,19 @@ export function TextAreaField({
   rows = 3,
   invalid,
   describedBy,
-}: Base & { value: string | null; onChange: (value: string) => void; maxLength?: number; placeholder?: string; rows?: number }) {
+  hintId,
+  oneParagraph,
+  className = "leading-[1.5]",
+}: Base & {
+  value: string | null;
+  onChange: (value: string) => void;
+  maxLength?: number;
+  placeholder?: string;
+  rows?: number;
+  hintId?: string;
+  oneParagraph?: boolean;
+  className?: string;
+}) {
   return (
     <textarea
       id={id}
@@ -167,9 +184,17 @@ export function TextAreaField({
       maxLength={maxLength}
       placeholder={placeholder}
       aria-invalid={invalid || undefined}
-      aria-describedby={described(id, invalid, describedBy)}
-      onChange={(e) => onChange(e.target.value)}
-      className={`${box} ${line(invalid)} block resize-y px-[14px] py-[10px] leading-[1.5]`}
+      aria-describedby={described(id, invalid, describedBy) ?? hintId}
+      onChange={(e) => {
+        const area = e.target;
+        if (oneParagraph && /[\r\n]/.test(area.value)) {
+          const { selectionStart, selectionEnd } = area;
+          area.value = area.value.replace(/[\r\n]/g, " "); // setting the value moves the caret to the end
+          area.setSelectionRange(selectionStart, selectionEnd);
+        }
+        onChange(area.value);
+      }}
+      className={`${box} ${line(invalid)} block resize-y px-[14px] py-[10px] ${className}`}
     />
   );
 }

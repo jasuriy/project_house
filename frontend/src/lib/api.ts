@@ -21,6 +21,9 @@ export type Catalog = {
   // The server's username rules, so the sign-up page checks with exactly the same ones.
   username_rules: { pattern: string; reserved: string[] };
   github_sign_in: boolean; // "Continue with GitHub" is set up on the server
+  // The longest each profile text may be (name, headline, bio, company, location, public email):
+  // the Edit profile page's maxlength and counters.
+  profile_limits: Record<"display_name" | "headline" | "bio" | "company" | "location" | "public_email", number>;
 };
 
 // The fields a person edits in the form (sent with POST /projects on Render).
@@ -93,6 +96,16 @@ export type ProjectCard = {
   owner: Owner;
 };
 
+/** The optional "about" fields of a person (empty ones are null; open_to_work is never null). */
+export type ProfileDetails = {
+  headline: string | null;
+  bio: string | null;
+  company: string | null;
+  location: string | null;
+  public_email: string | null;
+  open_to_work: boolean;
+};
+
 /** The logged-in person, as GET /auth/me returns them (their own email included). */
 export type Me = {
   id: string;
@@ -102,13 +115,24 @@ export type Me = {
   github_login: string | null;
   avatar_url: string | null;
   created_at: string;
+} & ProfileDetails;
+
+/** The Edit profile form, sent whole on every save (empty text is stored as nothing). */
+export type ProfileEdit = {
+  display_name: string;
+  headline: string;
+  bio: string;
+  company: string;
+  location: string;
+  public_email: string;
+  open_to_work: boolean;
 };
 
 export type SignUp = { display_name: string; username: string; email: string; password: string };
 
 /** A profile page (/u/<username>): the person and their projects, newest first. */
 export type Profile = {
-  user: Owner & { github_login: string | null; joined: string }; // joined: "2026-03"
+  user: Owner & ProfileDetails & { github_login: string | null; joined: string }; // joined: "2026-03"
   projects: ProjectCard[];
 };
 
@@ -176,5 +200,6 @@ export const api = {
   // Accounts: always from the browser, so the login cookie the answer sets reaches the browser.
   signUp: (data: SignUp) => request<Me>("/auth/signup", { method: "POST", body: json(data) }),
   logIn: (email: string, password: string) => request<Me>("/auth/login", { method: "POST", body: json({ email, password }) }),
+  saveProfile: (form: ProfileEdit) => request<Me>("/auth/me/profile", { method: "PUT", body: json(form) }),
   logOut: () => request<null>("/auth/logout", { method: "POST" }),
 };

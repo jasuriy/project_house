@@ -72,6 +72,16 @@ TEXT_LIMITS = {
     "how_it_works": 600,
 }
 
+# Longest allowed text per profile field (characters); the Edit profile page reads the same numbers.
+PROFILE_LIMITS = {
+    "display_name": 60,
+    "headline": 80,
+    "bio": 160,
+    "company": 60,
+    "location": 60,
+    "public_email": 254,
+}
+
 MAX_TECH_NAME = 40  # one technology name, catalog or typed by the user
 # Most entries per tech field (Bek, 2026-11-24, D26).
 MAX_LANGUAGES = 7
@@ -204,6 +214,7 @@ async def get_catalog() -> dict:
         "required_fields": REQUIRED_FIELDS,
         "tech": [{"name": n, "group": g, "icon": icon} for n, g, icon in TECH_CATALOG],
         "username_rules": {"pattern": USERNAME_PATTERN, "reserved": RESERVED_USERNAMES},
+        "profile_limits": PROFILE_LIMITS,
         # Whether "Continue with GitHub" is set up (both OAuth settings present).
         "github_sign_in": bool(
             get_settings().github_client_id and get_settings().github_client_secret

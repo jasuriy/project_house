@@ -21,7 +21,7 @@ from app.accounts.dependencies import COOKIE, SessionToken, current_user
 from app.accounts.github_oauth import GitHubOAuth, GitHubSignInFailed, get_github_oauth
 from app.accounts.models import User
 from app.accounts.paths import safe_next
-from app.accounts.schemas import LogIn, Me, SignUp
+from app.accounts.schemas import LogIn, Me, ProfileEdit, SignUp
 from app.config import get_settings
 from app.db import get_session
 from app.errors import AppError
@@ -68,6 +68,15 @@ async def log_out(session: DbSession, response: Response, token: SessionToken = 
 
 @router.get("/me")
 async def me(user: Annotated[User, Depends(current_user)]) -> Me:
+    return Me.model_validate(user, from_attributes=True)
+
+
+@router.put("/me/profile")
+async def update_profile(
+    data: ProfileEdit, session: DbSession, user: Annotated[User, Depends(current_user)]
+) -> Me:
+    """Saves the Edit profile form: the whole form every time."""
+    user = await service.update_profile(session, user, data)
     return Me.model_validate(user, from_attributes=True)
 
 

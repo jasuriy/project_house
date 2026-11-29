@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Design mockup: the Edit profile page (/settings/profile), owner only, desktop 1440 and 1920.
+     Part B target (no photo/banner, no username yet): #part-b, #part-b-empty, #part-b-errors, #part-b-saving.
      States: default = filled; #empty = a new email account; #errors; #saving. Header, field kit and buttons come from ../accounts-screens/auth.css. Not app code. -->
 <link rel="stylesheet" href="../accounts-screens/auth.css">
 <style>
@@ -166,7 +167,8 @@ textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 
 
 <script>
 // The states of the page (mockup only).
-const state = location.hash.slice(1);
+const partB = location.hash.slice(1).startsWith("part-b");
+const state = location.hash.slice(1).replace(/^part-b-?/, "");
 document.body.dataset.state = state;
 const $ = (id) => document.getElementById(id);
 const photo = (initial) => initial
@@ -200,6 +202,19 @@ if (state === "errors") {
 if (state === "saving") {
   $("save").setAttribute("aria-disabled", "true");
   $("save").innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Saving...`;
+}
+// Part B: photo and banner come in Part D, the username in Part C.
+if (partB) {
+  document.querySelector('[aria-labelledby="s1"]').remove();
+  // Until Part C the name is the only field of "Name and username": it moves to the top of
+  // "About you", and that card's empty neighbour goes. Two cards side by side: About you | Details.
+  const about = document.querySelector('[aria-labelledby="s3"]');
+  about.querySelector(".section__head").after($("name").closest(".field"));
+  document.querySelector('[aria-labelledby="s2"]').remove();
+  if (state === "errors") {
+    $("name").value = ""; $("name").setAttribute("aria-invalid", "true"); $("name").setAttribute("aria-describedby", "name-msg");
+    $("name").insertAdjacentHTML("afterend", '<p class="field__error" id="name-msg">Enter your name.</p>');
+  }
 }
 // The address hint: the site address is a setting (SITE_ORIGIN); the name follows what is typed.
 if ($("addr-host")) {

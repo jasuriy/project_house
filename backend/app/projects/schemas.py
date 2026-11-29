@@ -186,6 +186,12 @@ class ProfileUser(Owner):
     the month they joined ("2026-03"), not the moment they signed up."""
 
     github_login: str | None
+    headline: str | None
+    bio: str | None
+    company: str | None
+    location: str | None
+    public_email: str | None  # the only email shown; never the login email
+    open_to_work: bool
     joined: str
 
 

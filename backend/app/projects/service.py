@@ -329,6 +329,12 @@ async def get_profile(session: AsyncSession, storage: Storage, username: str) ->
         display_name=user.display_name,
         avatar_url=user.avatar_url,
         github_login=user.github_login,
+        headline=user.headline,
+        bio=user.bio,
+        company=user.company,
+        location=user.location,
+        public_email=user.public_email,
+        open_to_work=user.open_to_work,
         joined=user.created_at.strftime("%Y-%m"),
     )
     return Profile(user=person, projects=feed.items)

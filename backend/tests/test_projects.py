@@ -459,7 +459,19 @@ async def test_profile_shows_the_person_and_only_their_projects(
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body["user"]) == {"username", "display_name", "avatar_url", "github_login", "joined"}
+    assert set(body["user"]) == {
+        "username",
+        "display_name",
+        "avatar_url",
+        "github_login",
+        "headline",
+        "bio",
+        "company",
+        "location",
+        "public_email",
+        "open_to_work",
+        "joined",
+    }
     assert len(body["user"]["joined"]) == 7  # "YYYY-MM": the month only, not the sign-up moment
     assert {k: body["user"][k] for k in ADA} == ADA
     assert body["user"]["github_login"] is None

@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { GitHubIcon } from "@/components/ui/icons";
 
 // The GitHub button and the "or" line of the login and sign-up cards (approved mockup, #github view),
@@ -34,7 +34,11 @@ export function GitHubNotice({ text, ok }: { text: string; ok?: boolean }) {
         ok ? "border-[#cfcbf6] bg-badge text-primary-ink" : "border-danger-line bg-danger-bg text-danger"
       }`}
     >
-      {!ok && <TriangleAlert size={16} strokeWidth={2} aria-hidden="true" className="mt-[3px] shrink-0" />}
+      {ok ? (
+        <Check size={16} strokeWidth={2} aria-hidden="true" className="mt-[3px] shrink-0" />
+      ) : (
+        <TriangleAlert size={16} strokeWidth={2} aria-hidden="true" className="mt-[3px] shrink-0" />
+      )}
       {text}
     </p>
   );

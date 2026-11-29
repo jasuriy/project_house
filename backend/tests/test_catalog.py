@@ -46,6 +46,19 @@ async def test_catalog_gives_the_username_rules_the_server_uses(client: AsyncCli
     assert "(?P" not in rules["pattern"] and r"\A" not in rules["pattern"]
 
 
+async def test_catalog_gives_the_profile_limits_the_server_uses(client: AsyncClient) -> None:
+    limits = (await client.get("/api/v1/catalog")).json()["profile_limits"]
+
+    assert limits == {
+        "display_name": 60,
+        "headline": 80,
+        "bio": 160,
+        "company": 60,
+        "location": 60,
+        "public_email": 254,
+    }
+
+
 async def test_catalog_says_whether_github_sign_in_is_set_up(client: AsyncClient) -> None:
     body = (await client.get("/api/v1/catalog")).json()
 

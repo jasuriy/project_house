@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.accounts.github_oauth import GitHubPerson
 from app.accounts.models import LoginFailure, Session, User
 from app.accounts.passwords import check_password, hash_password
-from app.accounts.schemas import USERNAME, LogIn, SignUp
+from app.accounts.schemas import USERNAME, LogIn, ProfileEdit, SignUp
 from app.catalog import RESERVED_USERNAMES
 from app.errors import AppError
 
@@ -78,6 +78,14 @@ async def sign_up(session: AsyncSession, data: SignUp) -> tuple[User, str]:
     await session.commit()
     await session.refresh(user)  # created_at is set by the database
     return user, token
+
+
+async def update_profile(session: AsyncSession, user: User, data: ProfileEdit) -> User:
+    """Saves the whole Edit profile form on the logged-in person's own row."""
+    for field, value in data.model_dump().items():
+        setattr(user, field, value)
+    await session.commit()
+    return user
 
 
 async def _count_attempt(session: AsyncSession, email: str) -> LoginFailure | None:
