@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
-from app import catalog, health
+from app import admin, catalog, health
 from app.accounts import router as accounts
 from app.config import get_settings
 from app.db import engine
@@ -58,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router)
     app.include_router(projects.router)
     app.include_router(accounts.router)
+    app.include_router(admin.router)
     return app
 
 

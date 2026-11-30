@@ -1,9 +1,13 @@
 """Settings read from environment variables (and backend/.env in development)."""
 
+import logging
+import uuid
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -32,7 +36,33 @@ class Settings(BaseSettings):
     github_client_id: str = ""
     github_client_secret: str = ""
 
+    # Optional. Account ids (UUIDs) of the admins, separated by commas; empty: nobody is admin and
+    # every /api/v1/admin request answers 404. A plain string on purpose: pydantic-settings would
+    # read a list from an environment variable as JSON. Read it through admin_ids().
+    admin_user_ids: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+@lru_cache
+def parse_admin_ids(raw: str) -> frozenset[uuid.UUID]:
+    """The admin ids in the ADMIN_USER_IDS text. Blanks and empty items are skipped; an item that
+    is not a UUID is logged (its position, never its text) and skipped, so a typo in this optional
+    setting can never stop the API from starting. Cached, so a bad value is logged once."""
+    ids = set()
+    for position, item in enumerate(raw.split(","), start=1):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            ids.add(uuid.UUID(item))
+        except ValueError:
+            logger.warning("ADMIN_USER_IDS item %d is not a valid account id; ignored", position)
+    return frozenset(ids)
+
+
+def admin_ids() -> frozenset[uuid.UUID]:
+    return parse_admin_ids(get_settings().admin_user_ids)

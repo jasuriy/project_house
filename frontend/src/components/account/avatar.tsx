@@ -3,6 +3,7 @@
 
 const SIZES = {
   24: "h-[24px] w-[24px] text-cap", // feed card footer
+  36: "h-[36px] w-[36px] text-cap", // admin tables
   header: "h-[40px] w-[40px] text-body wide:h-[44px] wide:w-[44px]", // header account menu
   40: "h-[40px] w-[40px] text-h", // project page byline
   72: "h-[72px] w-[72px] text-[32px]", // Edit profile photo

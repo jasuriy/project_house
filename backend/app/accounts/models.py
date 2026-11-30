@@ -47,8 +47,8 @@ class Username(Base):
     __tablename__ = "usernames"
 
     name: Mapped[str] = mapped_column(Text, primary_key=True)
-    # CASCADE is deliberate for now: the app has no account deletion, so nothing frees a name.
-    # Revisit if deletion is ever added (an old name must never become reusable by someone else).
+    # CASCADE is deliberate (Bek, 2026-11-30): when the admin deletes an account, its names are
+    # freed and can be taken again. Nobody else can take a name while the account exists.
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )

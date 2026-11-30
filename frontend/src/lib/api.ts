@@ -145,6 +145,28 @@ export type Profile = {
   projects: ProjectCard[];
 };
 
+/** One row of the admin Users table (GET /admin/users): the login email is only ever sent to the admin. */
+export type AdminUser = {
+  id: string;
+  username: string;
+  display_name: string;
+  email: string;
+  created_at: string;
+  github_login: string | null;
+  avatar_url: string | null; // the photo link, or null (the Avatar then shows the first letter)
+  project_count: number;
+};
+
+/** One row of the admin Projects table (GET /admin/projects). */
+export type AdminProject = {
+  id: string;
+  slug: string;
+  name: string | null;
+  owner_username: string;
+  published_at: string;
+  status: string | null; // a catalog status id
+};
+
 export type UploadTicket = { upload_url: string; key: string; headers: Record<string, string> };
 
 /** Everything sent on Render: the form plus the temporary file keys and the repository link. */
@@ -211,4 +233,7 @@ export const api = {
   logIn: (email: string, password: string) => request<Me>("/auth/login", { method: "POST", body: json({ email, password }) }),
   saveProfile: (form: ProfileEdit) => request<Me>("/auth/me/profile", { method: "PUT", body: json(form) }),
   logOut: () => request<null>("/auth/logout", { method: "POST" }),
+  // Admin page: from the browser, so the API's Origin check sees this site.
+  deleteAdminUser: (id: string) => request<null>(`/admin/users/${id}`, { method: "DELETE" }),
+  deleteAdminProject: (id: string) => request<null>(`/admin/projects/${id}`, { method: "DELETE" }),
 };

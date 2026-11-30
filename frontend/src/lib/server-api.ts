@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { Catalog, Me, Profile, Project, ProjectCard } from "./api";
+import type { AdminProject, AdminUser, Catalog, Me, Profile, Project, ProjectCard } from "./api";
 
 // Server components call FastAPI directly (not through the /api rewrite): the request starts on
 // the server, so there is no browser and no cross-origin question.
@@ -39,20 +39,26 @@ export async function fetchFeed(filters: { category?: string; q?: string }): Pro
 export type Account = { state: "in"; me: Me } | { state: "out" } | { state: "unknown" };
 
 /**
+ * The Cookie header that carries the login, or null when there is no usable login cookie. Only a
+ * value shaped like our tokens is forwarded: the cookie arrives URL-decoded, so a crafted one could
+ * otherwise put "; other=..." into the Cookie header sent to the API. Reading cookies is request
+ * data (cacheComponents): callers must sit inside <Suspense>.
+ */
+async function loginCookie(): Promise<string | null> {
+  const token = (await cookies()).get("ph_session")?.value;
+  if (!token || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) return null;
+  return `ph_session=${token}`;
+}
+
+/**
  * The logged-in person, read once per request (React cache: the header and the page share it).
- * Only the login cookie is forwarded, and only on this GET. Callers must sit inside <Suspense>:
- * reading cookies is request data (cacheComponents).
+ * Only the login cookie is forwarded, and only on this GET. Callers must sit inside <Suspense>.
  */
 export const getAccount = cache(async (): Promise<Account> => {
-  const token = (await cookies()).get("ph_session")?.value;
-  // Only a value shaped like our tokens is forwarded: the cookie arrives URL-decoded, so a crafted
-  // one could otherwise put "; other=..." into the Cookie header sent to the API.
-  if (!token || !/^[A-Za-z0-9_-]{20,128}$/.test(token)) return { state: "out" };
+  const cookie = await loginCookie();
+  if (!cookie) return { state: "out" };
   try {
-    const response = await fetch(`${API_URL}/api/v1/auth/me`, {
-      cache: "no-store",
-      headers: { Cookie: `ph_session=${token}` },
-    });
+    const response = await fetch(`${API_URL}/api/v1/auth/me`, { cache: "no-store", headers: { Cookie: cookie } });
     if (response.status === 200) return { state: "in", me: (await response.json()) as Me };
     if (response.status === 401) return { state: "out" };
     return { state: "unknown" };
@@ -60,3 +66,23 @@ export const getAccount = cache(async (): Promise<Account> => {
     return { state: "unknown" };
   }
 });
+
+/**
+ * An admin-only list, read with the login cookie. null when the person is not the admin (the API
+ * answers 404 to everyone else, 401 would mean logged out) or has no login: the page then shows
+ * the normal 404. Callers must sit inside <Suspense>.
+ */
+async function getAsAdmin<T>(path: string): Promise<T | null> {
+  const cookie = await loginCookie();
+  if (!cookie) return null;
+  const response = await fetch(`${API_URL}/api/v1/admin${path}`, { cache: "no-store", headers: { Cookie: cookie } });
+  if (response.status === 404 || response.status === 401) return null;
+  if (!response.ok) throw new Error(`API /admin${path} answered ${response.status}`);
+  return (await response.json()) as T;
+}
+
+/** Every user, newest first (admin only). */
+export const fetchAdminUsers = () => getAsAdmin<AdminUser[]>("/users");
+
+/** Every project, newest first (admin only). */
+export const fetchAdminProjects = () => getAsAdmin<AdminProject[]>("/projects");

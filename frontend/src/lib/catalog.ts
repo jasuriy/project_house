@@ -45,3 +45,11 @@ export function timeline(project: Pick<Project, "started_on" | "finished_on" | "
   const end = project.ongoing ? "now" : project.finished_on ? monthYear(project.finished_on) : null;
   return end ? `${start} – ${end}` : start;
 }
+
+const DAY_PARTS = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "30 Nov 2026": day, month, year (the admin tables). Built from parts so the month is always three letters. */
+export function dayMonthYear(iso: string): string {
+  const part = Object.fromEntries(DAY_PARTS.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${part.day} ${part.month} ${part.year}`;
+}

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Prostagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Design mockup: the admin page (/admin), Bek only, desktop 1440 and 1920. Reached by typing the
+     address; everyone else gets the normal 404 page. States: default; #confirm-user = the delete
+     dialog for a user; #confirm-project; #deleted = the notice after a delete. Not app code. -->
+<link rel="stylesheet" href="../accounts-screens/auth.css">
+<style>
+:root { --gc: 16px; --halo: #cfcbf6; --danger-bg: #fef2f2; --danger-line: #fecaca; }
+@media (min-width: 106.25rem) { :root { --gc: 24px; } }
+main { display: block; max-width: 1920px; margin: 0 auto; padding: 24px 48px 48px; }
+@media (max-width: 40rem) { main { padding: 16px; } }
+.list { min-width: 0; }
+/* Header: Add project flat, 40px, next to a 40px avatar, 12px apart (the profile redesign's header). */
+.site-header .btn-primary { box-shadow: none; font-size: var(--fs-cap); }
+.account { gap: 12px; }
+.avatar-btn { margin-left: 0; }
+.mini { display: inline-flex; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--badge); }
+.mini img { width: 100%; height: 100%; object-fit: cover; }
+
+.title { font-size: var(--fs-title); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.lead { margin-top: 8px; font-size: var(--fs-body); color: var(--muted); }
+
+/* One card per list, full width; a heading with its 18px indigo icon and the count. */
+.list { margin-top: 24px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
+.list__head { display: flex; align-items: center; gap: 8px; padding: 20px var(--pi) 16px; font-size: var(--fs-h); font-weight: 600; line-height: 28px; }
+.list__head svg { color: var(--primary); flex-shrink: 0; }
+.list__head span { font-size: var(--fs-body); font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scroll { position: relative; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
+th { text-align: left; font-size: var(--fs-cap); line-height: var(--lh-cap); font-weight: 500; color: var(--muted); padding: 10px 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fafafd; white-space: nowrap; }
+td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: #fafafd; }
+th:first-child, td:first-child { padding-left: var(--pi); }
+th:last-child, td:last-child { padding-right: var(--pi); text-align: right; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+th.num { text-align: right; }
+.muted { color: var(--muted); }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.who img, .who .initial { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--line); }
+.who .initial { display: inline-flex; align-items: center; justify-content: center; background: var(--badge); color: var(--primary-ink); font-size: var(--fs-cap); font-weight: 600; }
+.who b { display: block; font-weight: 600; color: var(--ink); }
+.who small { display: block; font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--muted); }
+.you { margin-left: 8px; display: inline-flex; height: 22px; align-items: center; border-radius: 999px; background: var(--badge); padding: 0 8px; font-size: var(--fs-cap); font-weight: 600; color: var(--primary-ink); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-cap); color: var(--muted); white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+a.plain { color: var(--ink); font-weight: 600; text-underline-offset: 4px; }
+a.plain:hover { text-decoration: underline; }
+/* Delete: muted at rest (a column of red words would be a wall of alarms and a second accent colour);
+   Alarm Red only on hover and focus. The dialog's final button is the red one. */
+.btn-delete { display: inline-flex; height: 36px; align-items: center; border-radius: 8px; padding: 0 12px; font-size: var(--fs-cap); font-weight: 600; color: var(--muted); white-space: nowrap; transition: color .15s, background-color .15s; }
+.btn-delete:hover, .btn-delete:focus-visible { background: var(--danger-bg); color: var(--danger); }
+
+/* Confirm dialog: names what goes; Cancel first, the destructive button last. */
+.scrim { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgb(23 22 47 / .36); }
+.dialog { width: min(480px, 100%); border-radius: 16px; background: var(--card); padding: var(--pi); box-shadow: 0 12px 32px -12px rgba(23,22,47,.28); }
+.dialog h2 { font-size: var(--fs-h); line-height: 28px; font-weight: 600; }
+.dialog p { margin-top: 8px; font-size: var(--fs-body); color: var(--ink-2); }
+.dialog ul { margin: 8px 0 0 18px; font-size: var(--fs-body); color: var(--ink-2); list-style: disc; }
+.dialog .actions { margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px; }
+.btn-cancel { display: inline-flex; height: 40px; align-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 0 16px; font-size: var(--fs-cap); font-weight: 600; color: var(--ink); }
+.btn-cancel:hover { background: var(--page); }
+.btn-danger { display: inline-flex; height: 40px; align-items: center; border-radius: 8px; background: var(--danger); padding: 0 16px; font-size: var(--fs-cap); font-weight: 600; color: #fff; }
+.btn-danger:hover { background: #991b1b; }
+.notice { display: flex; gap: 8px; max-width: 640px; margin-top: 16px; border-radius: 10px; border: 1px solid var(--halo); background: var(--badge); padding: 10px 12px; font-size: var(--fs-body); color: var(--primary-ink); }
+.notice svg { flex-shrink: 0; margin-top: 3px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="bar">
+    <a class="logo" href="/"><svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="4" fill="#4F46E5"/><rect x="8" y="8" width="13" height="13" rx="4" fill="#8B5CF6" fill-opacity="0.9"/></svg>Prostagram</a>
+    <nav class="account" aria-label="Account">
+      <a class="btn-primary" href="/new"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add project</a>
+      <button class="avatar-btn" type="button" aria-label="Account menu" aria-expanded="false"><span class="mini" aria-hidden="true"><img src="../profile-page/author.jpg" alt=""></span></button>
+    </nav>
+  </div>
+</header>
+<main>
+  <h1 class="title">Admin</h1>
+  <p class="lead">Every account and project on Prostagram. Only you can open this page.</p>
+  <div id="notice-slot"></div>
+
+  <section class="list" aria-labelledby="users-title">
+    <h2 class="list__head" id="users-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users <span id="users-count"></span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">User</th><th scope="col">Login email</th><th scope="col">Joined</th><th scope="col">GitHub</th><th scope="col" class="num">Projects</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="users"></tbody>
+    </table></div>
+  </section>
+
+  <section class="list" aria-labelledby="projects-title">
+    <h2 class="list__head" id="projects-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>Projects <span id="projects-count"></span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Project</th><th scope="col">Owner</th><th scope="col">Published</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="projects"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="dialog-slot"></div>
+
+<script>
+// Sample data (mockup only).
+const USERS = [
+  { u: "12194916", n: "Yuldashev Mukhammadyusuf", e: "m.yuldashev@example.com", j: "30 Nov 2026", gh: "12194916", p: 0, photo: null },
+  { u: "dilnoza", n: "Dilnoza Karimova", e: "dilnoza@example.com", j: "29 Nov 2026", gh: null, p: 1, photo: null },
+  { u: "jasuriy", n: "Jasurbek Gopirjonov", e: "bek@example.com", j: "27 Nov 2026", gh: "jasuriy", p: 2, photo: "../profile-page/author.jpg", you: true },
+];
+const PROJECTS = [
+  { s: "tezkor", n: "Tezkor", o: "dilnoza", d: "29 Nov 2026", st: "Live" },
+  { s: "gpt-researcher", n: "GPT Researcher", o: "jasuriy", d: "26 Nov 2026", st: "Prototype" },
+  { s: "reflex", n: "Reflex", o: "jasuriy", d: "25 Nov 2026", st: "Beta" },
+];
+const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+document.getElementById("users-count").textContent = USERS.length;
+document.getElementById("projects-count").textContent = PROJECTS.length;
+document.getElementById("users").innerHTML = USERS.map((x) => `<tr>
+  <td><div class="who">${x.photo ? `<img src="${x.photo}" alt="">` : `<span class="initial" aria-hidden="true">${e(x.n[0])}</span>`}<div><b><a class="plain" href="/u/${e(x.u)}">${e(x.n)}</a>${x.you ? '<span class="you">You</span>' : ""}</b><small>@${e(x.u)}</small></div></div></td>
+  <td>${e(x.e)}</td><td class="muted">${x.j}</td>
+  <td>${x.gh ? e(x.gh) : '<span class="muted">Not connected</span>'}</td>
+  <td class="num">${x.p}</td>
+  <td>${x.you ? "" : `<button class="btn-delete" type="button" aria-label="Delete @${e(x.u)}">Delete</button>`}</td>
+</tr>`).join("");
+document.getElementById("projects").innerHTML = PROJECTS.map((x) => `<tr>
+  <td><a class="plain" href="/projects/${e(x.s)}">${e(x.n)}</a><div class="muted" style="font-size:var(--fs-cap)">/projects/${e(x.s)}</div></td>
+  <td><a class="plain" href="/u/${e(x.o)}" style="font-weight:500">@${e(x.o)}</a></td>
+  <td class="muted">${x.d}</td>
+  <td><span class="status"><i aria-hidden="true"></i>${x.st}</span></td>
+  <td><button class="btn-delete" type="button" aria-label="Delete ${e(x.n)}">Delete</button></td>
+</tr>`).join("");
+
+const state = location.hash.slice(1);
+const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+if (state === "confirm-user") document.getElementById("dialog-slot").outerHTML = `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d-title" aria-describedby="d-text">
+  <h2 id="d-title">Delete @dilnoza?</h2>
+  <p id="d-text">This deletes the account of Dilnoza Karimova and cannot be undone:</p>
+  <ul><li>1 project, with its video and images</li><li>the photo and the banner</li><li>the username @dilnoza becomes free for anyone</li></ul>
+  <div class="actions"><button class="btn-cancel" type="button">Cancel</button><button class="btn-danger" type="button">Delete account</button></div>
+</div></div>`;
+else if (state === "confirm-project") document.getElementById("dialog-slot").outerHTML = `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="d-title" aria-describedby="d-text">
+  <h2 id="d-title">Delete Tezkor?</h2>
+  <p id="d-text">The project page, its video and its images are deleted. This cannot be undone.</p>
+  <div class="actions"><button class="btn-cancel" type="button">Cancel</button><button class="btn-danger" type="button">Delete project</button></div>
+</div></div>`;
+else document.getElementById("dialog-slot").remove();
+if (state === "deleted") document.getElementById("notice-slot").outerHTML = `<p class="notice" role="status">${CHECK}Deleted @12194916.</p>`;
+else document.getElementById("notice-slot").remove();
+</script>
+</body>
+</html>
