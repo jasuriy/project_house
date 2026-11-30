@@ -103,6 +103,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @keyframes spin { to { transform: rotate(360deg); } }
 
 
+/* PHONE (proposal 2026-11-30): below 640px. The live phone scale (title 28px, body 16px). No card on
+   phones: the form sits on a white page with 16px sides (a 16px page gutter plus 24px card padding made
+   the fields 294px wide at 375; now 343px). Less empty space above the title.
+   The "Log in" / "Sign up" links get an invisible 44px touch area; the drawing does not change. */
+@media (max-width: 40rem) {
+  /* One plain white page: a card that ends halfway down left a grey void under it (worst on Log in). */
+  .auth { --fs-title: 28px; --fs-body: 16px; --pi: 16px; padding: 24px 0 32px; background: var(--card); min-height: calc(100dvh - 52px); }
+  .bar { padding: 0 16px; }
+  .auth__title, .auth__switch { padding: 0 16px; }
+  .auth__card { margin-top: 24px; border: 0; border-radius: 0; padding-top: 0; padding-bottom: 0; }
+  .auth__switch .text-link { position: relative; }
+  .auth__switch .text-link::after { content: ""; position: absolute; inset: -12px -8px; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* The empty message slot takes no gap (as in the app, where the message is simply not rendered). */

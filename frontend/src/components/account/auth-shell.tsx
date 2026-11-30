@@ -11,7 +11,8 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="flex justify-center px-[16px] py-[64px] sm:px-[48px]">
+      {/* Phone: no card. The whole area under the header (52px) is one white page, 24px above the title. */}
+      <main className="flex justify-center px-[16px] py-[64px] sm:px-[48px] max-sm:min-h-[calc(100dvh-52px)] max-sm:bg-card max-sm:pt-[24px] max-sm:pb-[32px]">
         <div className="flex w-full max-w-[400px] flex-col wide:max-w-[464px]">
           <h1 className="text-title font-bold tracking-[-0.02em]">{title}</h1>
           {children}
@@ -28,7 +29,7 @@ export function SwitchLine({ question, href, label }: { question: string; href: 
       {question}{" "}
       <Link
         href={href}
-        className="font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+        className="tap relative font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
       >
         {label}
       </Link>
