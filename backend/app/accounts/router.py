@@ -96,7 +96,7 @@ FLOW_COOKIE = "ph_github"
 FLOW_PATH = "/api/v1/auth/github"
 FLOW_SECONDS = 10 * 60
 CALLBACK_PATH = f"{FLOW_PATH}/callback"
-Mode = Literal["login", "connect"]
+Mode = Literal["login", "signup", "connect"]  # signup acts as login, but tells an existing account
 
 
 @dataclass(frozen=True)
@@ -119,7 +119,7 @@ def _read_flow(raw: str | None) -> Flow | None:
         flow = Flow(**data)
     except (ValueError, TypeError):
         return None
-    return flow if flow.mode in ("login", "connect") and flow.state else None
+    return flow if flow.mode in ("login", "signup", "connect") and flow.state else None
 
 
 def _redirect_uri() -> str:
@@ -140,7 +140,8 @@ def _flow_cookie_rules() -> dict:
 
 
 def _with_message(path: str, code: str) -> str:
-    return f"{path}?github={code}"
+    joiner = "&" if "?" in path else "?"
+    return f"{path}{joiner}github={code}"
 
 
 def _login_page(next_path: str, code: str) -> str:
@@ -213,9 +214,12 @@ async def github_callback(
                 return _go(_login_page(target, "session_changed"))
             await service.github_connect(session, user, person)
             return _go(_with_message(target, "connected"))
-        user, new_token = await service.github_log_in(session, person)
+        user, new_token, existed = await service.github_log_in(session, person)
     except service.GitHubFlowError as exc:
         return back(exc.code)
-    response = _go(target)
+    # Pressed "Continue with GitHub" on the sign-up page, but the account was already there: the
+    # person is logged in all the same, and the page tells them so.
+    told = _with_message(target, "existing") if flow.mode == "signup" and existed else target
+    response = _go(told)
     _set_cookie(response, new_token)
     return response

@@ -314,10 +314,12 @@ def _username_candidates(login: str) -> list[str]:
     return [c for c in candidates if USERNAME.fullmatch(c) and c not in RESERVED_USERNAMES]
 
 
-async def github_log_in(session: AsyncSession, person: GitHubPerson) -> tuple[User, str]:
-    """Logs in the account linked to this GitHub account, or creates one. Never links by email:
-    emails are not confirmed (A2), so the address may have been registered by someone else."""
+async def github_log_in(session: AsyncSession, person: GitHubPerson) -> tuple[User, str, bool]:
+    """Logs in the account linked to this GitHub account, or creates one; the last value says
+    whether the account already existed. Never links by email: emails are not confirmed (A2), so
+    the address may have been registered by someone else."""
     user = await session.scalar(select(User).where(User.github_id == person.id))
+    existed = user is not None
     if user is None:
         if person.email is None:
             raise GitHubFlowError("no_email")
@@ -329,7 +331,7 @@ async def github_log_in(session: AsyncSession, person: GitHubPerson) -> tuple[Us
     token = await _start_session(session, user.id)
     await session.commit()
     await session.refresh(user)
-    return user, token
+    return user, token, existed
 
 
 async def _create_github_user(session: AsyncSession, person: GitHubPerson) -> User:

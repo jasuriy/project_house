@@ -45,8 +45,8 @@ textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 
 .btn-text:hover { background: var(--page); color: var(--ink); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-/* Banner: the profile's 12:1 frame. Empty = dashed outline, the edit-in-place cue of the upload page. */
-.banner-frame { width: 100%; aspect-ratio: 12 / 1; border-radius: 16px; overflow: hidden; background: var(--chip); }
+/* Banner: the profile's 4:1 frame. Empty = dashed outline, the edit-in-place cue of the upload page. */
+.banner-frame { width: 100%; aspect-ratio: 4 / 1; border-radius: 16px; overflow: hidden; background: var(--chip); }
 .banner-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* Empty: the frame is the upload button (click or drop a file), like the upload page's video slot. */
 .banner-frame--empty { width: 100%; aspect-ratio: auto; min-height: 72px; padding: 12px 16px; outline: 1px dashed #a9a7c0; outline-offset: -1px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-cap); font-weight: 600; color: var(--primary-strong); cursor: pointer; transition: background-color .15s, outline-color .15s; }
@@ -109,7 +109,7 @@ textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 
               <button type="button" class="btn-quiet2" aria-describedby="banner-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span id="banner-btn">Change banner</span></button>
               <button type="button" class="btn-text" id="banner-remove" aria-label="Remove banner">Remove</button>
             </div>
-            <p class="field__hint" id="banner-hint">JPG, PNG or WebP, up to 10 MB. Wide images work best: 3600 x 300.</p>
+            <p class="field__hint" id="banner-hint">JPG, PNG or WebP, up to 10 MB. Best at 3200 x 800. Keep text away from the bottom-left (photo) and top-left (Back).</p>
           </div>
         </section>
 

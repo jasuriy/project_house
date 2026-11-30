@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { primaryButton } from "@/components/page/parts";
+import { headerPrimaryButton } from "@/components/page/parts";
 import { getAccount } from "@/lib/server-api";
 import { AccountMenu } from "./account-menu";
 
@@ -18,19 +18,19 @@ export async function AccountNav() {
   const account = await getAccount();
   if (account.state === "unknown") return null;
   return (
-    <nav aria-label="Account" className="flex items-center gap-[8px]">
+    <nav aria-label="Account" className="flex items-center gap-[12px]">
       {account.state === "out" ? (
         <>
           <Link href="/login" className={quietButton}>
             Log in
           </Link>
-          <Link href="/signup" className={primaryButton}>
+          <Link href="/signup" className={headerPrimaryButton}>
             Sign up
           </Link>
         </>
       ) : (
         <>
-          <Link href="/new" className={primaryButton}>
+          <Link href="/new" className={headerPrimaryButton}>
             <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
             Add project
           </Link>

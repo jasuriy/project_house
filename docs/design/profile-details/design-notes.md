@@ -166,3 +166,25 @@ Report: `docs/reviews/2026-11-29-profile-details-answers-inspection.md` (1 block
   19 px at 390) (4); upload advice 3600 x 300, sharp on 2x screens (9); `banner-sample.svg` is now
   12:1 (12).
 - DEFERRED to the phone step: 11 (the 12:1 profile banner is 23 px tall at 390).
+
+## Profile cover redesign (2026-11-30)
+
+Bek found the 12:1 banner a thin strip and the Back link above it ugly, and asked for a LinkedIn-like
+head. Mockup: `profile-cover.html` (default, `#plain`, `#visitor`, `#long`); screenshots `cover-*.png`;
+live check `live/prod-cover-*.png`.
+
+- Bek's answers: banner **4:1** (LinkedIn's 1584 x 396, so LinkedIn banners fit uncut); **Back on the
+  banner** (white pill, top-left); header **Add project without the glow**; **no banner = no banner**
+  drawn (the photo sits beside the name); all critique fixes.
+- Layout: one card; banner 4:1; photo 128px (152px wide, 88px phones) over the banner's bottom edge
+  with the halo ring; text column at most 720px; details as a vertical list next to it (64px gap);
+  Edit profile in the strip beside the photo, above the details; visible "Projects N" heading with
+  its icon.
+- Header: Add project flat, label-scale text (13px, 15px wide), 40px (44px wide), avatar 40px (44px
+  wide), 12px apart. In-page primaries keep the glow (DESIGN.md updated).
+- Edit page: banner frame 4:1; hint "Best at 3200 x 800. Keep text away from the bottom-left (photo)
+  and top-left (Back)."
+- impeccable critique of the first proposal: 20/32 (`.impeccable/critique/`); the revision addressed
+  its P1/P2 items. Measured: live = mockup at 1440, 1920 and without a banner (every box).
+- Known: at 1440 x 900 the first project row starts at y=759 (below the fold) because of the 4:1
+  banner; Bek accepted this. Phone: Back pill and photo 2px apart; phone design is a later step.

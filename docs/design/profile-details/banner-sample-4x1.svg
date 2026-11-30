@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1584" height="396" viewBox="0 0 1584 396">
+  <!-- Stand-in banner for the cover mockups (4:1, LinkedIn's banner size 1584 x 396): a dark
+       engineering banner with its text on the right, the kind people upload. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071a24"/>
+      <stop offset="1" stop-color="#0b2f3d"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#1f5566" stroke-width="1" opacity=".45"/>
+    </pattern>
+    <radialGradient id="glow" cx=".72" cy=".45" r=".5">
+      <stop offset="0" stop-color="#3ad6e6" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#3ad6e6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1584" height="396" fill="url(#bg)"/>
+  <rect width="1584" height="396" fill="url(#grid)"/>
+  <rect width="1584" height="396" fill="url(#glow)"/>
+  <g stroke="#5fe3ef" stroke-opacity=".55" stroke-width="1.4" fill="none">
+    <path d="M300 120 L420 70 M300 120 L420 150 M300 120 L420 230 M300 200 L420 70 M300 200 L420 150 M300 200 L420 230 M300 280 L420 150 M300 280 L420 230 M300 280 L420 310 M420 70 L540 150 M420 150 L540 150 M420 230 L540 150 M420 230 L540 250 M420 310 L540 250 M540 150 L640 200 M540 250 L640 200"/>
+  </g>
+  <g fill="#7ff0f7">
+    <circle cx="300" cy="120" r="9"/><circle cx="300" cy="200" r="9"/><circle cx="300" cy="280" r="9"/>
+    <circle cx="420" cy="70" r="9"/><circle cx="420" cy="150" r="9"/><circle cx="420" cy="230" r="9"/><circle cx="420" cy="310" r="9"/>
+    <circle cx="540" cy="150" r="9"/><circle cx="540" cy="250" r="9"/><circle cx="640" cy="200" r="11"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#cfe9ee" opacity=".55" font-size="18">
+    <text x="60" y="80">conv2d</text><text x="120" y="150">pooling</text><text x="70" y="330">model.fit(x, y)</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="end">
+    <text x="1500" y="180" font-size="58" fill="#e8fbfd" letter-spacing="1">COMPUTER VISION ENGINEER</text>
+    <text x="1500" y="240" font-size="30" fill="#7ff0f7" letter-spacing="4">DEEP LEARNING  ·  INSPECTION  ·  MLOPS</text>
+    <text x="1500" y="300" font-size="20" fill="#9fc9d1" font-weight="400" letter-spacing="2">BUILDING SYSTEMS THAT SEE</text>
+  </g>
+</svg>

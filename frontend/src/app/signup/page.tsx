@@ -29,7 +29,7 @@ async function SignUp({ searchParams }: { searchParams: PageProps<"/signup">["se
   return (
     <>
       <SwitchLine question="Already have an account?" href={withNext("/login", next)} label="Log in" />
-      <SignUpForm rules={catalog.username_rules} next={next} github={catalog.github_sign_in ? githubStart(next) : null} notice={null} />
+      <SignUpForm rules={catalog.username_rules} next={next} github={catalog.github_sign_in ? githubStart(next, "signup") : null} notice={null} />
     </>
   );
 }

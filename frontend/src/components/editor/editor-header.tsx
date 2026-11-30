@@ -1,5 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
+import { ExistingAccountNotice } from "@/components/account/existing-account-notice";
 import { LogoMark } from "@/components/ui/icons";
 import { READY_PARTS } from "./sections";
 
@@ -19,6 +20,7 @@ export function EditorHeader({
   const count = done?.filter(Boolean).length ?? 0;
   const left = READY_PARTS.filter((_, i) => done && !done[i]).map((p) => p.label);
   return (
+    <>
     <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
@@ -79,5 +81,7 @@ export function EditorHeader({
         </div>
       </div>
     </header>
+    <ExistingAccountNotice />
+    </>
   );
 }

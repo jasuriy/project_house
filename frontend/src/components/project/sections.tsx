@@ -22,6 +22,7 @@ import {
 } from "@/components/page/parts";
 import { LogoMark } from "@/components/ui/icons";
 import { Avatar } from "@/components/account/avatar";
+import { ExistingAccountNotice } from "@/components/account/existing-account-notice";
 import type { Catalog, Owner, Project } from "@/lib/api";
 import { labelOf, techRows, timeline } from "@/lib/catalog";
 import { ClampText } from "./clamp-text";
@@ -34,6 +35,7 @@ import { DemoVideo } from "./demo-player";
 /** The logo, and on the right the account group when given (the sign-up and login pages have none). */
 export function SiteHeader({ account }: { account?: ReactNode }) {
   return (
+    <>
     <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
@@ -46,6 +48,8 @@ export function SiteHeader({ account }: { account?: ReactNode }) {
         {account}
       </div>
     </header>
+    <ExistingAccountNotice />
+    </>
   );
 }
 

@@ -351,7 +351,7 @@ export function EditProfileForm({
               value={values.headline}
               onChange={change("headline")}
               maxLength={limits.headline}
-              placeholder="e.g. Computer vision engineer"
+              placeholder="e.g. Backend engineer"
               invalid={!!shown.headline}
               describedBy="headline-message"
               hintId="headline-limit"
@@ -447,7 +447,7 @@ export function EditProfileForm({
               value={values.company}
               onChange={change("company")}
               maxLength={limits.company}
-              placeholder="e.g. Techsphere"
+              placeholder="e.g. Freelance"
               invalid={!!shown.company}
               describedBy="company-message"
               hintId="company-limit"

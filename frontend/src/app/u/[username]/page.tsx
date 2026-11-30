@@ -1,14 +1,14 @@
-import { Plus } from "lucide-react";
+import { LayoutGrid, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
+import { AutoHide } from "@/components/account/auto-hide";
 import { GitHubNotice } from "@/components/account/github-parts";
 import { FeedHeader, ProjectCardView } from "@/components/feed/feed";
 import { card, primaryButton } from "@/components/page/parts";
 import { ProfileHead } from "@/components/profile/profile-head";
 import { SavedNotice } from "@/components/profile/saved-notice";
-import { BackLink } from "@/components/project/back-link";
 import { githubMessage, githubStart } from "@/lib/github";
 import { fetchCatalog, fetchProfile, getAccount } from "@/lib/server-api";
 
@@ -61,23 +61,30 @@ async function ProfileView({
         }
       />
       <main className="mx-auto flex max-w-[1920px] flex-col px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
-        <BackLink />
         {notice &&
           (notice === saved ? (
             <SavedNotice>
               <GitHubNotice {...notice} />
             </SavedNotice>
+          ) : notice.ok ? (
+            <AutoHide className="mb-[16px] max-w-[640px]">
+              <GitHubNotice {...notice} />
+            </AutoHide>
           ) : (
             <div className="mb-[16px] max-w-[640px]">
               <GitHubNotice {...notice} />
             </div>
           ))}
         <ProfileHead user={user} isOwner={isOwner} connectHref={connectHref} />
-        <h2 className="sr-only">Projects</h2>
+        <h2 className="mt-[32px] flex items-center gap-[8px] text-h font-semibold">
+          <LayoutGrid size={18} strokeWidth={2} aria-hidden="true" className="shrink-0 text-primary" />
+          Projects
+          {projects.length > 0 && <span className="text-body font-medium text-muted">{projects.length}</span>}
+        </h2>
         {projects.length === 0 ? (
           <ProfileEmpty name={user.display_name} isOwner={isOwner} />
         ) : (
-          <ul className="mt-[24px] grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-gc">
+          <ul className="mt-[12px] grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-gc">
             {projects.map((project) => (
               <ProjectCardView key={project.slug} project={project} catalog={catalog} heading="h3" footer="date" />
             ))}
@@ -91,7 +98,7 @@ async function ProfileView({
 /** No projects yet: the owner gets the way to add one; everyone else a way back to all projects. */
 function ProfileEmpty({ name, isOwner }: { name: string; isOwner: boolean }) {
   return (
-    <div className={`${card} mt-[24px] flex flex-col items-center gap-[12px] px-[24px] py-[64px] text-center`}>
+    <div className={`${card} mt-[12px] flex flex-col items-center gap-[12px] px-[24px] py-[64px] text-center`}>
       <p className="text-h font-semibold">No projects yet</p>
       <p className="max-w-[420px] text-body text-muted">
         {isOwner

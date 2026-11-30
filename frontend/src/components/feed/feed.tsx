@@ -2,6 +2,7 @@ import { Bookmark, ChevronDown, CirclePlay, Heart, Plus, Search } from "lucide-r
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
+import { ExistingAccountNotice } from "@/components/account/existing-account-notice";
 import { card, Chip, primaryButton, TypeBadge } from "@/components/page/parts";
 import { LogoMark } from "@/components/ui/icons";
 import type { Catalog, ProjectCard } from "@/lib/api";
@@ -16,6 +17,7 @@ import { StackLine } from "./stack-line";
 /** Logo, the search in the middle (a GET form that keeps the chosen category), the account group. */
 export function FeedHeader({ category = "", q = "", account }: { category?: string; q?: string; account?: ReactNode }) {
   return (
+    <>
     <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
       <div className="mx-auto grid min-h-[68px] max-w-[1920px] grid-cols-[1fr_minmax(0,560px)_1fr] items-center gap-[24px] px-[16px] sm:px-[48px] max-sm:grid-cols-[1fr_auto] max-sm:gap-y-[12px] max-sm:py-[12px]">
         <Link
@@ -45,6 +47,8 @@ export function FeedHeader({ category = "", q = "", account }: { category?: stri
         <div className="justify-self-end">{account}</div>
       </div>
     </header>
+    <ExistingAccountNotice />
+    </>
   );
 }
 

@@ -201,7 +201,7 @@ export function PhotoField({ name, src, accept, disabled, message, onFile, onRem
   );
 }
 
-/** The 12:1 banner, Change banner and Remove; with none, the dashed frame is the upload button (click, Enter, or drop). */
+/** The 4:1 banner, Change banner and Remove; with none, the dashed frame is the upload button (click, Enter, or drop). */
 export function BannerField({ src, accept, disabled, message, onFile, onRemove }: FieldProps & { src: string | null }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -211,7 +211,7 @@ export function BannerField({ src, accept, disabled, message, onFile, onRemove }
       <FileInput inputRef={inputRef} accept={accept} onFile={onFile} />
       {src ? (
         <>
-          <div className="aspect-[12/1] w-full overflow-hidden rounded-[16px] bg-chip">
+          <div className="aspect-[4/1] w-full overflow-hidden rounded-[16px] bg-chip">
             {/* A plain img: a saved banner is a signed link to another host; a picked one is an object URL. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="Your banner" className="block h-full w-full object-cover" />
@@ -259,7 +259,7 @@ export function BannerField({ src, accept, disabled, message, onFile, onRemove }
           Upload a banner, or drop an image here
         </button>
       )}
-      <Note id="banner" hint="JPG, PNG or WebP, up to 10 MB. Wide images work best: 3600 x 300." message={message} />
+      <Note id="banner" hint="JPG, PNG or WebP, up to 10 MB. Best at 3200 x 800. Keep text away from the bottom-left (photo) and top-left (Back)." message={message} />
     </Group>
   );
 }

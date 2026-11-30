@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.accounts.github_oauth import GitHubOAuth, get_github_oauth
 from app.accounts.models import User
 from app.accounts.paths import safe_next
+from app.accounts.router import _with_message
 from app.accounts.service import _username_candidates
 from app.db import SessionFactory
 from app.main import app
@@ -154,6 +155,55 @@ async def test_a_linked_github_person_is_logged_in_and_their_login_refreshed(
     assert user is not None and user.github_login == "octo-renamed"
     async with SessionFactory() as session:
         assert len((await session.scalars(select(User))).all()) == 1  # no second account
+
+
+async def test_signup_mode_tells_an_existing_account_it_is_logged_in(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    await come_back(client, await start(client))  # the account is made
+    client.cookies.clear()
+
+    response = await come_back(client, await start(client, "/new", mode="signup"))
+
+    assert response.headers["location"] == "/new?github=existing"
+    assert any(c.startswith("ph_session=") for c in response.headers.get_list("set-cookie"))
+    assert (await client.get("/api/v1/auth/me")).json()["username"] == "octo-cat"
+
+
+async def test_signup_mode_with_a_new_github_person_says_nothing_extra(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    response = await come_back(client, await start(client, "/new", mode="signup"))
+
+    assert response.headers["location"] == "/new"
+    assert await user_named("octo-cat") is not None
+
+
+async def test_login_mode_with_an_existing_account_says_nothing_extra(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    await come_back(client, await start(client))
+    client.cookies.clear()
+
+    response = await come_back(client, await start(client, "/new"))
+
+    assert response.headers["location"] == "/new"
+
+
+async def test_signup_mode_errors_go_to_the_login_page(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    github.emails = []
+
+    response = await come_back(client, await start(client, "/new", mode="signup"))
+
+    assert response.headers["location"] == "/login?github=no_email&next=%2Fnew"
+
+
+def test_a_message_joins_the_query_the_path_already_has() -> None:
+    # Targets are checked by safe_next (no query today); the helper must still not break one.
+    assert _with_message("/new", "existing") == "/new?github=existing"
+    assert _with_message("/new?x=1", "existing") == "/new?x=1&github=existing"
 
 
 async def test_an_email_of_a_password_account_is_never_linked(

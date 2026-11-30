@@ -3,9 +3,9 @@
 // ?github=<code> when there is something to say.
 
 /** Where the GitHub button points: the API's start, with the page to return to. */
-export function githubStart(next: string, mode: "login" | "connect" = "login"): string {
+export function githubStart(next: string, mode: "login" | "signup" | "connect" = "login"): string {
   const query = new URLSearchParams({ next });
-  if (mode === "connect") query.set("mode", "connect");
+  if (mode !== "login") query.set("mode", mode);
   return `/api/v1/auth/github/start?${query}`;
 }
 
