@@ -25,11 +25,13 @@ from app.accounts.schemas import LogIn, Me, ProfileEdit, SignUp
 from app.config import get_settings
 from app.db import get_session
 from app.errors import AppError
+from app.storage import Storage, get_storage
 
 router = APIRouter(prefix="/api/v1/auth")
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
 OAuth = Annotated[GitHubOAuth, Depends(get_github_oauth)]
+Files = Annotated[Storage, Depends(get_storage)]
 
 
 def _cookie_rules() -> dict:
@@ -47,17 +49,17 @@ def _set_cookie(response: Response, token: str) -> None:
 
 
 @router.post("/signup", status_code=201)
-async def sign_up(data: SignUp, session: DbSession, response: Response) -> Me:
+async def sign_up(data: SignUp, session: DbSession, storage: Files, response: Response) -> Me:
     user, token = await service.sign_up(session, data)
     _set_cookie(response, token)
-    return Me.model_validate(user, from_attributes=True)
+    return service.me_out(user, storage)
 
 
 @router.post("/login")
-async def log_in(data: LogIn, session: DbSession, response: Response) -> Me:
+async def log_in(data: LogIn, session: DbSession, storage: Files, response: Response) -> Me:
     user, token = await service.log_in(session, data)
     _set_cookie(response, token)
-    return Me.model_validate(user, from_attributes=True)
+    return service.me_out(user, storage)
 
 
 @router.post("/logout", status_code=204)
@@ -67,17 +69,20 @@ async def log_out(session: DbSession, response: Response, token: SessionToken = 
 
 
 @router.get("/me")
-async def me(user: Annotated[User, Depends(current_user)]) -> Me:
-    return Me.model_validate(user, from_attributes=True)
+async def me(user: Annotated[User, Depends(current_user)], storage: Files) -> Me:
+    return service.me_out(user, storage)
 
 
 @router.put("/me/profile")
 async def update_profile(
-    data: ProfileEdit, session: DbSession, user: Annotated[User, Depends(current_user)]
+    data: ProfileEdit,
+    session: DbSession,
+    storage: Files,
+    user: Annotated[User, Depends(current_user)],
 ) -> Me:
     """Saves the Edit profile form: the whole form every time."""
-    user = await service.update_profile(session, user, data)
-    return Me.model_validate(user, from_attributes=True)
+    user = await service.update_profile(session, storage, user, data)
+    return service.me_out(user, storage)
 
 
 # --- GitHub (accounts step 4) ---------------------------------------------------------------------

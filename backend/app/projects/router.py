@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import catalog
+from app import catalog, uploads
 from app.accounts.dependencies import current_user
 from app.accounts.models import User
 from app.db import get_session
@@ -36,7 +36,7 @@ Previews = Annotated[PreviewStarter, Depends(get_preview_starter)]
 # Publishing needs an account (accounts step 3); reading stays open to everyone.
 Author = Annotated[User, Depends(current_user)]
 LOGGED_IN = [Depends(current_user)]
-UploadKind = Literal["video", "poster"]
+UploadKind = Literal["video", "poster", "avatar", "banner"]
 Category = Literal[tuple(catalog.CATEGORIES)]  # type: ignore[valid-type]
 
 
@@ -45,7 +45,7 @@ Category = Literal[tuple(catalog.CATEGORIES)]  # type: ignore[valid-type]
 
 @router.post("/uploads/{kind}/url", dependencies=LOGGED_IN)
 async def create_upload(kind: UploadKind, request: UploadRequest, storage: Files) -> UploadTicket:
-    return service.create_upload(storage, kind, request)
+    return uploads.create_upload(storage, kind, request)
 
 
 @router.post("/repos/preview", dependencies=LOGGED_IN)

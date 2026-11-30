@@ -18,9 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.accounts.github_oauth import GitHubPerson
 from app.accounts.models import LoginFailure, Session, User, Username
 from app.accounts.passwords import check_password, hash_password
-from app.accounts.schemas import USERNAME, LogIn, ProfileEdit, SignUp
+from app.accounts.schemas import USERNAME, LogIn, Me, ProfileEdit, SignUp
 from app.catalog import RESERVED_USERNAMES
 from app.errors import AppError
+from app.storage import Storage, StoredFile
+from app.uploads import FILE_EXTENSIONS, checked_upload, delete_quietly
 
 SESSION_LIFETIME = timedelta(days=30)
 # 10 wrong passwords for one email within 15 minutes lock that email's login until the oldest of
@@ -85,14 +87,107 @@ async def sign_up(session: AsyncSession, data: SignUp) -> tuple[User, str]:
     return user, token
 
 
-async def update_profile(session: AsyncSession, user: User, data: ProfileEdit) -> User:
+def photo_url(user: User, storage: Storage) -> str | None:
+    """The photo to show: the uploaded one (a fresh signed link, valid one hour) when there is one,
+    otherwise the stored address (GitHub's or a site path), otherwise None (the page draws the
+    person's letter)."""
+    return storage.presign_get(user.avatar_key) if user.avatar_key else user.avatar_url
+
+
+def banner_url(user: User, storage: Storage) -> str | None:
+    return storage.presign_get(user.banner_key) if user.banner_key else None
+
+
+def me_out(user: User, storage: Storage) -> Me:
+    """The logged-in person as their own browser sees them, with signed links to their images."""
+    computed = {"avatar_url", "banner_url"}
+    return Me(
+        **{f: getattr(user, f) for f in Me.model_fields if f not in computed},
+        avatar_url=photo_url(user, storage),
+        banner_url=banner_url(user, storage),
+    )
+
+
+IMAGE_FORM_KEYS = {"photo_upload", "photo_remove", "banner_upload", "banner_remove"}
+
+
+async def _lasting_copy(
+    storage: Storage,
+    kind: str,
+    temporary_key: str,
+    stored: StoredFile,
+    copies: list[str],
+) -> str:
+    """Copies a checked temporary file to its lasting key `<kind>s/<random>.<ext>` (the lifecycle
+    rule empties only `uploads/`) and records it in `copies` for clean-up. The key is public, so it
+    carries nothing of the account."""
+    key = f"{kind}s/{uuid.uuid4().hex}.{FILE_EXTENSIONS[stored.content_type]}"
+    await storage.copy(temporary_key, key)
+    copies.append(key)
+    return key
+
+
+async def update_profile(
+    session: AsyncSession, storage: Storage, user: User, data: ProfileEdit
+) -> User:
     """Saves the whole Edit profile form on the logged-in person's own row. A changed username is
-    claimed in the usernames table in the same transaction (see _change_username)."""
-    for field, value in data.model_dump(exclude={"username"}).items():
-        setattr(user, field, value)
-    if data.username is not None and data.username != user.username:
-        await _change_username(session, user, data.username)
-    await session.commit()
+    claimed in the usernames table in the same transaction (see _change_username).
+
+    A new photo or banner arrives as the key of a temporary upload: it is checked, copied to a
+    lasting key and the key column is set. Once the save is committed the replaced or removed
+    lasting files are deleted; if the save fails, the new copies are deleted instead. The
+    temporary files stay (R2's lifecycle rule removes them), so the form can be sent again."""
+    # Plain values: a failed flush rolls the session back, which expires `user`.
+    old_avatar, old_banner = user.avatar_key, user.banner_key
+
+    # All checked before the first copy, so a refused banner never leaves a copied photo behind.
+    picked: dict[str, tuple[str, StoredFile]] = {}
+    for kind, field, temporary_key in (
+        ("avatar", "photo_upload", data.photo_upload),
+        ("banner", "banner_upload", data.banner_upload),
+    ):
+        if temporary_key is None:
+            continue
+        stored = await checked_upload(storage, kind, temporary_key)
+        if stored is None:
+            raise AppError(
+                422,
+                "upload_missing",
+                f"{field}: the image is missing or not allowed, upload it again",
+            )
+        picked[kind] = (temporary_key, stored)
+
+    copies: list[str] = []
+    try:
+        new_keys = {
+            kind: await _lasting_copy(storage, kind, key, stored, copies)
+            for kind, (key, stored) in picked.items()
+        }
+        new_avatar, new_banner = new_keys.get("avatar"), new_keys.get("banner")
+
+        for field, value in data.model_dump(exclude={"username", *IMAGE_FORM_KEYS}).items():
+            setattr(user, field, value)
+        if new_avatar:
+            user.avatar_key = new_avatar
+        elif data.photo_remove:
+            # The GitHub photo goes too, so the letter shows, as designed.
+            user.avatar_key = user.avatar_url = None
+        if new_banner:
+            user.banner_key = new_banner
+        elif data.banner_remove:
+            user.banner_key = None
+        if data.username is not None and data.username != user.username:
+            await _change_username(session, user, data.username)
+        await session.commit()
+    except Exception:
+        await delete_quietly(storage, copies)  # no commit, so the copies belong to nothing
+        raise
+
+    # Only after the try: once committed, the new files must never be deleted. Only keys are
+    # deleted, never avatar_url (a GitHub address).
+    replaced = [old_avatar] if old_avatar and (new_avatar or data.photo_remove) else []
+    replaced += [old_banner] if old_banner and (new_banner or data.banner_remove) else []
+    await delete_quietly(storage, replaced)
     return user
 
 

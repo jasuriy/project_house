@@ -22,7 +22,12 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(Text)
     github_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     github_login: Mapped[str | None] = mapped_column(Text)
+    # avatar_url keeps a GitHub address or a site path; the photo the person uploaded (avatar_key,
+    # a key in R2) wins over it when set. banner_key is the profile banner. Never sent as they are:
+    # the API turns a key into a signed link.
     avatar_url: Mapped[str | None] = mapped_column(Text)
+    avatar_key: Mapped[str | None] = mapped_column(Text)
+    banner_key: Mapped[str | None] = mapped_column(Text)
     # Profile details the person writes on the Edit profile page; all optional and public.
     headline: Mapped[str | None] = mapped_column(Text)
     bio: Mapped[str | None] = mapped_column(Text)

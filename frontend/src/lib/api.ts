@@ -2,7 +2,7 @@
 // it to FastAPI (see next.config.ts).
 
 export type Choice = { id: string; label: string };
-export type UploadKind = "video" | "poster";
+export type UploadKind = "video" | "poster" | "avatar" | "banner";
 
 export type Catalog = {
   project_types: Choice[];
@@ -114,6 +114,7 @@ export type Me = {
   email: string;
   github_login: string | null;
   avatar_url: string | null;
+  banner_url: string | null; // a signed link, or null without a banner
   created_at: string;
 } & ProfileDetails;
 
@@ -127,13 +128,20 @@ export type ProfileEdit = {
   location: string;
   public_email: string;
   open_to_work: boolean;
+  // The photo and banner (author details Part D). Absent = keep the image. `*_upload` is the
+  // temporary key an upload link gave; `*_remove` clears the image. Never both for one image.
+  photo_upload?: string;
+  photo_remove?: boolean;
+  banner_upload?: string;
+  banner_remove?: boolean;
 };
 
 export type SignUp = { display_name: string; username: string; email: string; password: string };
 
 /** A profile page (/u/<username>): the person and their projects, newest first. */
 export type Profile = {
-  user: Owner & ProfileDetails & { github_login: string | null; joined: string }; // joined: "2026-03"
+  user: Owner &
+    ProfileDetails & { banner_url: string | null; github_login: string | null; joined: string }; // joined: "2026-03"
   projects: ProjectCard[];
 };
 

@@ -10,7 +10,7 @@ import { fetchCatalog, getAccount } from "@/lib/server-api";
 
 export const metadata: Metadata = { title: "Edit profile - Prostagram" };
 
-// Edit profile (author details Parts B and C, design: docs/design/profile-details/edit.html). Reads the
+// Edit profile (author details Parts B, C and D, design: docs/design/profile-details/edit.html). Reads the
 // request, so the part that does sits inside a Suspense boundary; the header holds its place.
 export default function EditProfilePage() {
   return (
@@ -46,7 +46,13 @@ async function EditProfile() {
       <main className="mx-auto max-w-[1920px] px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
         <BackLink fallback={`/u/${me.username}`} />
         <h1 className="text-title font-bold tracking-[-0.02em]">Edit profile</h1>
-        <EditProfileForm me={me} limits={catalog.profile_limits} rules={catalog.username_rules} host={host} />
+        <EditProfileForm
+          me={me}
+          limits={catalog.profile_limits}
+          rules={catalog.username_rules}
+          imageRules={catalog.upload_rules}
+          host={host}
+        />
       </main>
     </>
   );

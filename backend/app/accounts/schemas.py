@@ -7,7 +7,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    Field,
+    ValidationInfo,
+    field_validator,
+)
 
 from app.catalog import PROFILE_LIMITS, RESERVED_USERNAMES, USERNAME_PATTERN
 
@@ -118,6 +125,21 @@ class ProfileEdit(BaseModel):
         AfterValidator(_check_public_email),
     ]
     open_to_work: bool
+    # The photo and banner, all optional: absent keeps the current image, so a stale tab or an
+    # older page never drops one. An upload is the temporary key from an upload link; remove
+    # clears the image. The *_remove flags come first so the upload checks can read them.
+    photo_remove: bool = False
+    photo_upload: str | None = Field(default=None, max_length=300)
+    banner_remove: bool = False
+    banner_upload: str | None = Field(default=None, max_length=300)
+
+    @field_validator("photo_upload", "banner_upload")
+    @classmethod
+    def _not_with_remove(cls, value: str | None, info: ValidationInfo) -> str | None:
+        remove = info.data.get(info.field_name.replace("_upload", "_remove"))
+        if value is not None and remove:
+            raise ValueError("send a new image or remove it, not both")
+        return value
 
 
 class LogIn(BaseModel):
@@ -134,7 +156,8 @@ class Me(BaseModel):
     display_name: str
     email: str
     github_login: str | None
-    avatar_url: str | None
+    avatar_url: str | None  # the uploaded photo as a signed link, else the stored address
+    banner_url: str | None  # signed link, or None without a banner
     headline: str | None
     bio: str | None
     company: str | None

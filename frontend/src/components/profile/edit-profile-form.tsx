@@ -1,16 +1,28 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FormAlert, SubmitButton, focusFirst, readFailure } from "@/components/account/auth-forms";
 import { card } from "@/components/page/parts";
 import { rememberRename } from "@/components/project/back-link";
 import { Field, TextAreaField, TextField } from "@/components/ui/form";
 import { ApiError, type Catalog, type Me, type ProfileEdit, api } from "@/lib/api";
+import { UploadRefusedError, putWithProgress } from "@/lib/upload";
+import {
+  BannerField,
+  IMAGE_IDS,
+  IMAGE_KIND,
+  type ImageId,
+  type ImageNote,
+  type ImageRules,
+  PhotoField,
+  prepareImage,
+  useImageChange,
+} from "./profile-images";
 
-// The Edit profile form (author details Parts B and C, design: docs/design/profile-details/edit.html,
-// the #part-c states). Three cards: row 1 "Name and username" | "About you", row 2 "Details".
+// The Edit profile form (author details Parts B, C and D, design: docs/design/profile-details/edit.html).
+// Four cards: row 1 "Photo and banner" | "About you", row 2 "Name and username" | "Details".
 // - Changes wait for Save; there is no Cancel and no warning when leaving (Back is the way out).
 // - Name and Username are checked here when Save is pressed (Username with the catalog's rules and
 //   the sign-up page's messages); every other answer comes from the server (one message per field,
@@ -19,16 +31,27 @@ import { ApiError, type Catalog, type Me, type ProfileEdit, api } from "@/lib/ap
 //   "taken" for is remembered, so it keeps showing as taken until it is edited.
 // - Save sends the whole form (the username only when it was changed). On success the page goes to the profile at the username the server
 //   returned, with router.replace, so Back does not return to a form holding the old values.
+// - Photo and banner: a picked file is checked, then drawn again in the browser (that drops its
+//   metadata) and shown from memory. Save waits for a file still being drawn, uploads the new files
+//   to R2 (the button already says "Saving..." and the image buttons are off), then sends their
+//   temporary keys with the form, or photo_remove / banner_remove; an unchanged image sends nothing.
+//   A file dropped anywhere but on the empty banner frame is ignored (the browser would open it). A key stays in state, so a save refused for another reason
+//   (a taken username) sends it again without uploading again; a key the server says is missing is
+//   dropped, so the next Save uploads the file again.
 
 type Limits = Catalog["profile_limits"];
 // In the order the boxes appear on the page (the order focus follows to the first problem).
-const FIELDS = ["name", "username", "headline", "bio", "company", "location", "email"] as const;
+const FIELDS = ["headline", "bio", "name", "username", "company", "location", "email"] as const;
+const FOCUS_ORDER = [...IMAGE_IDS, ...FIELDS];
 type FieldId = (typeof FIELDS)[number];
 type Values = Record<FieldId, string> & { open: boolean };
 type Errors = Partial<Record<FieldId, string | null>>;
 
 /** The form's box ids differ from the server's field names for these two. */
 const FIELD_OF: Record<string, FieldId> = { display_name: "name", public_email: "email" };
+const UPLOAD_FAILED = "The image did not upload. Check your connection and try again.";
+const UPLOAD_REFUSED = "The image upload was refused. Try again.";
+const IMAGE_MISSING = "The image did not arrive. Press Save to send it again.";
 
 const startValues = (me: Me): Values => ({
   name: me.display_name,
@@ -82,11 +105,13 @@ export function EditProfileForm({
   me,
   limits,
   rules,
+  imageRules,
   host,
 }: {
   me: Me;
   limits: Limits;
   rules: Catalog["username_rules"];
+  imageRules: ImageRules;
   host: string;
 }) {
   const router = useRouter();
@@ -96,8 +121,15 @@ export function EditProfileForm({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const sending = useRef(false); // set at once; `pending` is only seen after the next render
+  // A pick being prepared (checked and drawn again): Save waits for it. The number says which pick
+  // of an image is the latest, so an older one finishing late, or one a Remove came after, is dropped.
+  const preparing = useRef<Partial<Record<ImageId, Promise<boolean>>>>({});
+  const latestPick = useRef<Record<ImageId, number>>({ photo: 0, banner: 0 });
   const [taken, setTaken] = useState<string | null>(null); // the name the server last said was taken
   const pattern = new RegExp(rules.pattern);
+  const images = { photo: useImageChange(me.avatar_url), banner: useImageChange(me.banner_url) };
+  const [imageNote, setImageNote] = useState<Partial<Record<ImageId, ImageNote | null>>>({});
+  const accept = imageRules.avatar.content_types.join(","); // the banner takes the same types
 
   const checkName = (name: string) => (name.trim() ? null : "Enter your name.");
   // The sign-up page's messages for a username.
@@ -121,6 +153,67 @@ export function EditProfileForm({
     }
   };
 
+  // A file dropped beside the banner frame would open in this tab and lose every unsaved edit.
+  useEffect(() => {
+    const ignoreFiles = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    };
+    window.addEventListener("dragover", ignoreFiles);
+    window.addEventListener("drop", ignoreFiles);
+    return () => {
+      window.removeEventListener("dragover", ignoreFiles);
+      window.removeEventListener("drop", ignoreFiles);
+    };
+  }, []);
+
+  // Picking changes the form only. The focus goes back to the field's button, which may be a new one.
+  // The job answers false when the file was refused (its message is shown under the field).
+  const pick = (id: ImageId) => (file: File) => {
+    if (sending.current) return; // the buttons are off while saving; this is for a dialog opened before
+    const number = ++latestPick.current[id];
+    const job = (async () => {
+      const checked = await prepareImage(file, IMAGE_KIND[id], imageRules);
+      if (number !== latestPick.current[id]) return true; // replaced meanwhile
+      if ("error" in checked) {
+        setImageNote((n) => ({ ...n, [id]: { text: checked.error, announce: true } }));
+        return false;
+      }
+      flushSync(() => {
+        images[id].pick(checked.blob);
+        setImageNote((n) => ({ ...n, [id]: null }));
+      });
+      if (!sending.current) document.getElementById(id)?.focus(); // Save is waiting: leave the focus
+      return true;
+    })();
+    preparing.current[id] = job;
+    void job.then(() => {
+      if (preparing.current[id] === job) delete preparing.current[id];
+    });
+  };
+  const removeImage = (id: ImageId) => () => {
+    if (sending.current) return;
+    latestPick.current[id]++; // a pick still being prepared is dropped: Remove came after it
+    flushSync(() => {
+      images[id].remove();
+      setImageNote((n) => ({ ...n, [id]: null }));
+    });
+    document.getElementById(id)?.focus();
+  };
+
+  // What one image adds to the form. A new file is uploaded here (ticket, then PUT to R2) unless an
+  // earlier Save already did; unchanged sends nothing.
+  const sendImage = async (id: ImageId): Promise<{ upload?: string; remove?: boolean }> => {
+    const change = images[id].current(); // not the render's copy: a pick may have finished while Save waited
+    if (!change) return {};
+    if (change.type === "remove") return { remove: true };
+    if (change.key) return { upload: change.key };
+    const { blob } = change;
+    const ticket = await api.uploadUrl(IMAGE_KIND[id], { content_type: blob.type, size: blob.size });
+    await putWithProgress(ticket.upload_url, blob, ticket.headers, () => undefined);
+    images[id].setKey(ticket.key);
+    return { upload: ticket.key };
+  };
+
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (sending.current) return;
@@ -128,11 +221,46 @@ export function EditProfileForm({
     // The server's earlier answers stay under their fields until those are edited.
     const problems: Errors = { ...shown, name: checkName(values.name), username: checkUsername(values.username) };
     flushSync(() => setShown(problems)); // on screen before focus moves
-    if (focusFirst(FIELDS, problems)) return;
+    if (focusFirst(FOCUS_ORDER, problems)) return;
     sending.current = true;
     setPending(true);
+    setImageNote({});
+    // A pick still being drawn is never lost: wait for it. A refused one has shown its message, so stop.
+    const picked = await Promise.all(IMAGE_IDS.map((id) => preparing.current[id] ?? true));
+    const refused = IMAGE_IDS.find((_, i) => !picked[i]);
+    if (refused) {
+      sending.current = false;
+      setPending(false);
+      document.getElementById(refused)?.focus();
+      return;
+    }
+    let photo: Awaited<ReturnType<typeof sendImage>>, banner: typeof photo;
     try {
-      const saved = await api.saveProfile(toProfile(values, me.username));
+      photo = await sendImage("photo");
+      banner = await sendImage("banner");
+    } catch (error) {
+      sending.current = false;
+      setPending(false);
+      setAttempt((n) => n + 1);
+      // R2 answered with an error (UPLOAD_REFUSED); a refusal of the link request with its own words
+      // (logged out) is shown as is; no answer at all gets ours.
+      setAlert(
+        error instanceof UploadRefusedError
+          ? UPLOAD_REFUSED
+          : error instanceof ApiError && error.status < 500 && error.code !== "network_error"
+            ? error.message
+            : UPLOAD_FAILED,
+      );
+      return;
+    }
+    try {
+      const saved = await api.saveProfile({
+        ...toProfile(values, me.username),
+        photo_upload: photo.upload,
+        photo_remove: photo.remove,
+        banner_upload: banner.upload,
+        banner_remove: banner.remove,
+      });
       // After a rename the old address is behind us in history and only forwards here: Back skips it.
       if (saved.username !== me.username) rememberRename(`/u/${me.username}`, `/u/${saved.username}`);
       router.replace(`/u/${saved.username}?saved=1`); // the name the server stored, not the one typed
@@ -150,15 +278,26 @@ export function EditProfileForm({
         // not read: blur first, so the focus event fires again and the field is read with its message.
         const box = document.getElementById("username");
         if (document.activeElement === box) box?.blur();
-        focusFirst(FIELDS, again);
+        focusFirst(FOCUS_ORDER, again);
         return;
+      }
+      if (error instanceof ApiError && error.code === "upload_missing") {
+        // "photo_upload: the image is missing ...": the key is no good. Drop it, so the next Save uploads the file again.
+        const field = error.message.split(": ")[0];
+        const id = field === "photo_upload" ? "photo" : field === "banner_upload" ? "banner" : null;
+        if (id) {
+          images[id].setKey(null);
+          flushSync(() => setImageNote({ [id]: { text: IMAGE_MISSING, announce: false } }));
+          document.getElementById(id)?.focus();
+          return;
+        }
       }
       const failure = readFailure(error);
       const field = failure.field && FIELD_OF[failure.field] ? FIELD_OF[failure.field] : failure.field;
       if (error instanceof ApiError && error.code === "validation_error" && FIELDS.includes(field as FieldId)) {
         const again: Errors = { [field as FieldId]: failure.message };
         flushSync(() => setShown(again));
-        focusFirst(FIELDS, again);
+        focusFirst(FOCUS_ORDER, again);
         return;
       }
       setAttempt((n) => n + 1);
@@ -178,36 +317,24 @@ export function EditProfileForm({
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
       <div className="mt-[24px] grid grid-cols-1 items-start gap-gc min-[68.75rem]:grid-cols-2">
-        <Section id="name-card-title" title="Name and username">
-          <Field id="name" label="Name" message={shown.name} announce={false}>
-            <TextField
-              id="name"
-              name="display_name"
-              autoComplete="name"
-              value={values.name}
-              onChange={change("name")}
-              maxLength={limits.display_name}
-              invalid={!!shown.name}
-              describedBy="name-message"
-              hintId="name-limit"
-            />
-            <LimitNote id="name-limit" max={limits.display_name} />
-          </Field>
-          <Field id="username" label="Username" message={shown.username} hint={usernameHint} announce={false}>
-            <TextField
-              id="username"
-              name="username"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={values.username}
-              onChange={change("username")}
-              maxLength={30}
-              invalid={!!shown.username}
-              describedBy="username-message"
-              hintId="username-hint"
-            />
-          </Field>
+        <Section id="images-title" title="Photo and banner">
+          <PhotoField
+            name={me.display_name}
+            src={images.photo.src}
+            accept={accept}
+            disabled={pending}
+            message={imageNote.photo ?? null}
+            onFile={pick("photo")}
+            onRemove={removeImage("photo")}
+          />
+          <BannerField
+            src={images.banner.src}
+            accept={accept}
+            disabled={pending}
+            message={imageNote.banner ?? null}
+            onFile={pick("banner")}
+            onRemove={removeImage("banner")}
+          />
         </Section>
 
         <Section id="about-title" title="About you">
@@ -277,6 +404,38 @@ export function EditProfileForm({
               </p>
             </div>
           </div>
+        </Section>
+
+        <Section id="name-card-title" title="Name and username">
+          <Field id="name" label="Name" message={shown.name} announce={false}>
+            <TextField
+              id="name"
+              name="display_name"
+              autoComplete="name"
+              value={values.name}
+              onChange={change("name")}
+              maxLength={limits.display_name}
+              invalid={!!shown.name}
+              describedBy="name-message"
+              hintId="name-limit"
+            />
+            <LimitNote id="name-limit" max={limits.display_name} />
+          </Field>
+          <Field id="username" label="Username" message={shown.username} hint={usernameHint} announce={false}>
+            <TextField
+              id="username"
+              name="username"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={values.username}
+              onChange={change("username")}
+              maxLength={30}
+              invalid={!!shown.username}
+              describedBy="username-message"
+              hintId="username-hint"
+            />
+          </Field>
         </Section>
 
         <Section id="details-title" title="Details">
