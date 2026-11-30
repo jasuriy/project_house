@@ -14,11 +14,14 @@ import { monthYear } from "@/lib/catalog";
 // photo sits beside the name and Edit profile tops the details column. Back is a pill on the card's
 // top-left corner. The DOM order is Back, banner, photo, text, Edit profile, details; the grid
 // places Edit profile beside the photo.
+// On a phone (under 640px) the card runs edge to edge (negative margins cancel the page's 16px sides,
+// so keep them in step), without radius or top and side borders, the photo is 80px (72px beside the
+// name) and Edit profile is a 36px icon-only square; its label stays for screen readers.
 
 const fact = "inline-flex min-h-[32px] items-center gap-[8px] text-body [&_span]:[overflow-wrap:anywhere]";
 const factText = `${fact} text-muted`;
 const factLink =
-  "rounded-[8px] font-medium text-ink-2 underline-offset-4 outline-none transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
+  "tap relative rounded-[8px] font-medium text-ink-2 underline-offset-4 outline-none transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 
 /** `isOwner`: their own profile (Edit profile). `connectHref`: the owner's profile without GitHub, when GitHub sign-in is set up. */
 export function ProfileHead({
@@ -39,8 +42,8 @@ export function ProfileHead({
   // its 6px ring margin), and Edit profile sits at the bottom of that row. Without one the photo
   // spans the rows beside the text.
   const section = banner
-    ? "-mt-[calc(var(--av)/2+6px)] [--av:88px] sm:[--av:128px] wide:[--av:152px] grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,720px)_minmax(220px,320px)] lg:justify-start lg:gap-x-[64px] px-[16px] sm:px-[32px] wide:px-[40px]"
-    : "[--av:112px] grid-cols-[auto_minmax(0,1fr)] gap-x-[24px] grid-rows-[auto_auto_1fr] lg:grid-cols-[auto_minmax(0,720px)_minmax(220px,320px)] lg:grid-rows-[auto_1fr] lg:justify-start px-[16px] pt-[68px] max-sm:pt-[20px] sm:px-[32px] wide:px-[40px]";
+    ? "-mt-[calc(var(--av)/2+6px)] [--av:80px] sm:[--av:128px] wide:[--av:152px] grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,720px)_minmax(220px,320px)] lg:justify-start lg:gap-x-[64px] px-[16px] sm:px-[32px] wide:px-[40px]"
+    : "[--av:72px] sm:[--av:112px] grid-cols-[auto_minmax(0,1fr)] gap-x-[16px] sm:gap-x-[24px] grid-rows-[auto_auto_1fr] lg:grid-cols-[auto_minmax(0,720px)_minmax(220px,320px)] lg:grid-rows-[auto_1fr] lg:justify-start px-[16px] pt-[68px] max-sm:pt-[20px] sm:px-[32px] wide:px-[40px]";
   const place = banner
     ? {
         photo: "col-start-1 row-start-1",
@@ -55,7 +58,7 @@ export function ProfileHead({
         details: `col-start-2 ${isOwner ? "row-start-3 mt-[12px]" : "row-start-2 mt-[16px]"} lg:col-start-3 lg:ml-[40px] ${isOwner ? "lg:row-start-2 lg:mt-[12px]" : "lg:row-start-1 lg:mt-[6px]"}`,
       };
   return (
-    <div className="relative overflow-hidden rounded-[16px] border border-line bg-card">
+    <div className="relative overflow-hidden rounded-[16px] border border-line bg-card max-sm:-mx-[16px] max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0">
       <BackLink variant={banner ? "cover" : "cover-plain"} />
       {user.banner_url && (
         // 4:1 across the card. A plain img: a signed link to another host.
@@ -94,10 +97,11 @@ export function ProfileHead({
         {isOwner && (
           <Link
             href="/settings/profile"
-            className={`inline-flex h-[40px] shrink-0 items-center gap-[8px] rounded-[8px] border border-line bg-card px-[14px] text-[13px] font-semibold text-ink outline-none transition-colors hover:border-[#a9a7c0] hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${place.edit}`}
+            aria-label="Edit profile"
+            className={`tap relative inline-flex h-[40px] shrink-0 items-center gap-[8px] rounded-[8px] border border-line bg-card px-[14px] text-[13px] font-semibold text-ink outline-none transition-colors hover:border-[#a9a7c0] hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary max-sm:size-[36px] max-sm:justify-center max-sm:gap-0 max-sm:px-0 ${place.edit}`}
           >
             <Pencil size={16} strokeWidth={2} aria-hidden="true" />
-            Edit profile
+            <span className="max-sm:sr-only">Edit profile</span>
           </Link>
         )}
         <ul aria-label="Details" className={`flex flex-wrap items-center gap-x-[24px] gap-y-[4px] justify-self-start lg:flex-col lg:items-start lg:gap-y-0 ${place.details}`}>
@@ -145,7 +149,7 @@ export function ProfileHead({
               {/* Where the GitHub link appears once connected (Bek, 2026-11-27). Only the owner sees it. */}
               <a
                 href={connectHref}
-                className={`${fact} rounded-[8px] font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+                className={`${fact} tap relative rounded-[8px] font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
               >
                 <GitHubIcon size={16} />
                 Connect GitHub

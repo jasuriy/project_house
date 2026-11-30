@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { headerPrimaryButton } from "@/components/page/parts";
+import { headerAddButton, headerPrimaryButton } from "@/components/page/parts";
 import { getAccount } from "@/lib/server-api";
 import { AccountMenu } from "./account-menu";
 
@@ -31,9 +31,10 @@ export async function AccountNav({ showAdd = true }: { showAdd?: boolean } = {})
       ) : (
         <>
           {showAdd && (
-            <Link href="/new" className={headerPrimaryButton}>
-              <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-              Add project
+            // Icon only on phones: the name stays for screen readers (aria-label and the hidden text).
+            <Link href="/new" aria-label="Add project" className={headerAddButton}>
+              <Plus size={16} strokeWidth={2.2} aria-hidden="true" className="max-sm:size-[18px]" />
+              <span className="max-sm:sr-only">Add project</span>
             </Link>
           )}
           <AccountMenu name={account.me.display_name} username={account.me.username} avatarUrl={account.me.avatar_url} />

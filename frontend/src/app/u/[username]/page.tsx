@@ -60,7 +60,8 @@ async function ProfileView({
           </Suspense>
         }
       />
-      <main className="mx-auto flex max-w-[1920px] flex-col px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
+      {/* On a phone the cover card sits right under the header, unless a notice comes first. */}
+      <main className={`mx-auto flex max-w-[1920px] flex-col px-[16px] pb-[48px] pt-[16px] sm:px-[48px] ${notice ? "" : "max-sm:pt-0"}`}>
         {notice &&
           (notice === saved ? (
             <SavedNotice>

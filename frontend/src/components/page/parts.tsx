@@ -24,18 +24,22 @@ import { previewEntries } from "@/lib/repo";
 // looks exactly like the page it produces (decision D29).
 
 export const card = "rounded-[16px] border border-line bg-card";
-/** The look both primary buttons share, without size or glow. `outline-solid`: Tailwind 4's `outline-none`
+/** The look the primary buttons share, without size or glow. `outline-solid`: Tailwind 4's `outline-none`
  * sets the style to none, so without it the focus ring would not be drawn. */
-const primaryLook =
+const primaryBase =
   "inline-flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-primary font-semibold text-white " +
   "outline-none transition-colors hover:bg-primary-strong " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary max-sm:h-[44px]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
+const primaryLook = `${primaryBase} max-sm:h-[44px]`;
 /** A main button in the page (Add project in an empty list): 13px, with the glow. */
 export const primaryButton =
   `${primaryLook} h-[40px] px-[16px] text-[13px] ` +
   "shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)]";
 /** The header's main button (Add project, Sign up): flat, and sized with the avatar beside it (40px, 44px on wide screens). */
 export const headerPrimaryButton = `${primaryLook} h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px]`;
+/** The header's Add project: as above, but a 40px square with only the icon on phones (the caller hides the
+ * label there); `tap` keeps the touch area at 44px. */
+export const headerAddButton = `${primaryBase} tap relative h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px] max-sm:w-[40px] max-sm:px-0`;
 export const headerButton =
   "tap relative inline-flex h-[28px] shrink-0 items-center gap-[6px] rounded-[8px] border border-line bg-card px-[12px] text-[13px] font-semibold text-ink " +
   "outline-none transition-colors hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
