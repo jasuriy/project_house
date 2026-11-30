@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
 import { GitHubNotice } from "@/components/account/github-parts";
@@ -39,6 +39,9 @@ async function ProfileView({
   if (username !== username.toLowerCase()) permanentRedirect(`/u/${username.toLowerCase()}`);
   const [profile, account] = await Promise.all([fetchProfile(username), getAccount()]);
   if (!profile) notFound();
+  // An old username forwards to the current one (author details Part C). Inside this streaming page
+  // the forward arrives in the page, not as an HTTP 307 (Bek's choice, Part C spec).
+  if (profile.user.username !== username.toLowerCase()) redirect(`/u/${profile.user.username}`);
   const { user, projects } = profile;
   const isOwner = account.state === "in" && account.me.username === user.username;
   // After Connect GitHub the API sends the owner back here with ?github=<code>; after Save on the

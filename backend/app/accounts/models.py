@@ -34,6 +34,22 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class Username(Base):
+    """Every username an account has ever held, the current one included. The primary key makes a
+    name belong to one account for good: nobody else can take it after a rename, and two people
+    claiming one name at the same moment cannot both get it (the database refuses the second)."""
+
+    __tablename__ = "usernames"
+
+    name: Mapped[str] = mapped_column(Text, primary_key=True)
+    # CASCADE is deliberate for now: the app has no account deletion, so nothing frees a name.
+    # Revisit if deletion is ever added (an old name must never become reusable by someone else).
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class Session(Base):
     """One logged-in browser. Only the SHA-256 of the cookie's token is kept."""
 

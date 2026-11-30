@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Design mockup: the Edit profile page (/settings/profile), owner only, desktop 1440 and 1920.
      Part B target (no photo/banner, no username yet): #part-b, #part-b-empty, #part-b-errors, #part-b-saving.
+     Part C target (no photo/banner): #part-c, #part-c-errors (a taken username).
      States: default = filled; #empty = a new email account; #errors; #saving. Header, field kit and buttons come from ../accounts-screens/auth.css. Not app code. -->
 <link rel="stylesheet" href="../accounts-screens/auth.css">
 <style>
@@ -168,7 +169,8 @@ textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 
 <script>
 // The states of the page (mockup only).
 const partB = location.hash.slice(1).startsWith("part-b");
-const state = location.hash.slice(1).replace(/^part-b-?/, "");
+const partC = location.hash.slice(1).startsWith("part-c");
+const state = location.hash.slice(1).replace(/^part-[bc]-?/, "");
 document.body.dataset.state = state;
 const $ = (id) => document.getElementById(id);
 const photo = (initial) => initial
@@ -214,6 +216,20 @@ if (partB) {
   if (state === "errors") {
     $("name").value = ""; $("name").setAttribute("aria-invalid", "true"); $("name").setAttribute("aria-describedby", "name-msg");
     $("name").insertAdjacentHTML("afterend", '<p class="field__error" id="name-msg">Enter your name.</p>');
+  }
+}
+// Part C: photo and banner still wait for Part D. Three cards: row 1 "Name and username" | "About you",
+// row 2 "Details". The username's messages are the sign-up page's ("This username is taken").
+if (partC) {
+  document.querySelector('[aria-labelledby="s1"]').remove();
+  const about = document.querySelector('[aria-labelledby="s3"]');
+  about.before(document.querySelector('[aria-labelledby="s2"]'));
+  if (state === "errors") {
+    $("username").value = "dilnoza";
+    $("username-msg").textContent = "This username is taken";
+    $("email").value = "jasurbek@techsphere.uz"; $("email").removeAttribute("aria-invalid");
+    $("email-msg").className = "field__hint";
+    $("email-msg").textContent = "Shown on your profile. The email you log in with stays private.";
   }
 }
 // The address hint: the site address is a setting (SITE_ORIGIN); the name follows what is typed.

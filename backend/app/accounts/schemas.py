@@ -103,6 +103,9 @@ class ProfileEdit(BaseModel):
     """The whole Edit profile form; every field is sent every time (null or "" clears a text)."""
 
     display_name: DisplayName
+    # Optional: null or absent keeps the current username. A form opened before a rename in another
+    # tab must not move the address back, and a page from before Part C does not send it at all.
+    username: Username | None = None
     headline: Annotated[ProfileText, _longest("headline")]
     bio: Annotated[ProfileText, _longest("bio")]
     company: Annotated[ProfileText, _longest("company")]

@@ -12,6 +12,7 @@ URL = "/api/v1/auth/me/profile"
 
 FORM = {
     "display_name": "Ada Lovelace",
+    "username": "ada",
     "headline": "Backend engineer",
     "bio": "I write small services.",
     "company": "Analytical Engines",
@@ -75,13 +76,12 @@ async def test_every_field_must_be_sent(client: httpx.AsyncClient, author: dict)
     assert response.json()["error"]["message"].startswith("headline:")
 
 
-async def test_the_username_and_login_email_cannot_be_changed_here(
+async def test_the_login_email_cannot_be_changed_here(
     client: httpx.AsyncClient, author: dict
 ) -> None:
-    response = await save(client, username="someone-else", email="other@example.com")
+    response = await save(client, email="other@example.com")
 
-    body = response.json()
-    assert (body["username"], body["email"]) == ("ada", "ada@example.com")
+    assert response.json()["email"] == "ada@example.com"
 
 
 # --- cleaning -----------------------------------------------------------------------------------

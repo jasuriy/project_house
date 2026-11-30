@@ -5,19 +5,24 @@ import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FormAlert, SubmitButton, focusFirst, readFailure } from "@/components/account/auth-forms";
 import { card } from "@/components/page/parts";
+import { rememberRename } from "@/components/project/back-link";
 import { Field, TextAreaField, TextField } from "@/components/ui/form";
 import { ApiError, type Catalog, type Me, type ProfileEdit, api } from "@/lib/api";
 
-// The Edit profile form (author details Part B, design: docs/design/profile-details/edit.html, the
-// #part-b states). Two cards side by side: About you | Details.
+// The Edit profile form (author details Parts B and C, design: docs/design/profile-details/edit.html,
+// the #part-c states). Three cards: row 1 "Name and username" | "About you", row 2 "Details".
 // - Changes wait for Save; there is no Cancel and no warning when leaving (Back is the way out).
-// - Name is checked here when Save is pressed; every other answer comes from the server (one
-//   message per field, the first failing one). The message sits under its field, which takes focus.
-// - Save sends the whole form. On success the page goes to the profile with router.replace, so Back
-//   does not return to a form holding the old values.
+// - Name and Username are checked here when Save is pressed (Username with the catalog's rules and
+//   the sign-up page's messages); every other answer comes from the server (one message per field,
+//   the first failing one). The message sits under its field, which takes focus.
+// - Username: the hint shows the profile address the typed name gives. A name the server answered
+//   "taken" for is remembered, so it keeps showing as taken until it is edited.
+// - Save sends the whole form (the username only when it was changed). On success the page goes to the profile at the username the server
+//   returned, with router.replace, so Back does not return to a form holding the old values.
 
 type Limits = Catalog["profile_limits"];
-const FIELDS = ["name", "headline", "bio", "company", "location", "email"] as const;
+// In the order the boxes appear on the page (the order focus follows to the first problem).
+const FIELDS = ["name", "username", "headline", "bio", "company", "location", "email"] as const;
 type FieldId = (typeof FIELDS)[number];
 type Values = Record<FieldId, string> & { open: boolean };
 type Errors = Partial<Record<FieldId, string | null>>;
@@ -27,6 +32,7 @@ const FIELD_OF: Record<string, FieldId> = { display_name: "name", public_email: 
 
 const startValues = (me: Me): Values => ({
   name: me.display_name,
+  username: me.username,
   headline: me.headline ?? "",
   bio: me.bio ?? "",
   company: me.company ?? "",
@@ -35,15 +41,21 @@ const startValues = (me: Me): Values => ({
   open: me.open_to_work,
 });
 
-const toProfile = (v: Values): ProfileEdit => ({
-  display_name: v.name.trim(),
-  headline: v.headline,
-  bio: v.bio,
-  company: v.company,
-  location: v.location,
-  public_email: v.email,
-  open_to_work: v.open,
-});
+// The username goes only when it differs from the one the page loaded with: a form opened before a
+// rename in another tab then cannot move the address back (the server keeps the name when it gets none).
+const toProfile = (v: Values, loadedUsername: string): ProfileEdit => {
+  const username = v.username.trim().toLowerCase();
+  return {
+    display_name: v.name.trim(),
+    username: username === loadedUsername ? null : username,
+    headline: v.headline,
+    bio: v.bio,
+    company: v.company,
+    location: v.location,
+    public_email: v.email,
+    open_to_work: v.open,
+  };
+};
 
 /** A section card: a title, then its fields (the Edit profile mockup's own card, no icon). */
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -66,7 +78,17 @@ function LimitNote({ id, max }: { id: string; max: number }) {
   );
 }
 
-export function EditProfileForm({ me, limits }: { me: Me; limits: Limits }) {
+export function EditProfileForm({
+  me,
+  limits,
+  rules,
+  host,
+}: {
+  me: Me;
+  limits: Limits;
+  rules: Catalog["username_rules"];
+  host: string;
+}) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() => startValues(me));
   const [shown, setShown] = useState<Errors>({});
@@ -74,13 +96,29 @@ export function EditProfileForm({ me, limits }: { me: Me; limits: Limits }) {
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const sending = useRef(false); // set at once; `pending` is only seen after the next render
+  const [taken, setTaken] = useState<string | null>(null); // the name the server last said was taken
+  const pattern = new RegExp(rules.pattern);
 
   const checkName = (name: string) => (name.trim() ? null : "Enter your name.");
+  // The sign-up page's messages for a username.
+  const checkUsername = (value: string, takenName = taken) => {
+    const username = value.trim().toLowerCase();
+    return !username
+      ? "Choose a username"
+      : !pattern.test(username)
+        ? "Use 3-30 letters, digits or hyphens, with no hyphen at the start or end"
+        : rules.reserved.includes(username) || username === takenName
+          ? "This username is taken"
+          : null;
+  };
 
   const change = (field: FieldId) => (value: string) => {
     setValues({ ...values, [field]: value });
-    // A field that shows a problem checks again as you type (Name), or clears (a server answer).
-    if (shown[field]) setShown({ ...shown, [field]: field === "name" ? checkName(value) : null });
+    // A field that shows a problem checks again as you type (Name, Username), or clears (a server answer).
+    if (shown[field]) {
+      const again = field === "name" ? checkName(value) : field === "username" ? checkUsername(value) : null;
+      setShown({ ...shown, [field]: again });
+    }
   };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -88,19 +126,33 @@ export function EditProfileForm({ me, limits }: { me: Me; limits: Limits }) {
     if (sending.current) return;
     setAlert(null);
     // The server's earlier answers stay under their fields until those are edited.
-    const problems: Errors = { ...shown, name: checkName(values.name) };
+    const problems: Errors = { ...shown, name: checkName(values.name), username: checkUsername(values.username) };
     flushSync(() => setShown(problems)); // on screen before focus moves
-    if (focusFirst(["name"], problems)) return;
+    if (focusFirst(FIELDS, problems)) return;
     sending.current = true;
     setPending(true);
     try {
-      await api.saveProfile(toProfile(values));
-      router.replace(`/u/${me.username}?saved=1`);
+      const saved = await api.saveProfile(toProfile(values, me.username));
+      // After a rename the old address is behind us in history and only forwards here: Back skips it.
+      if (saved.username !== me.username) rememberRename(`/u/${me.username}`, `/u/${saved.username}`);
+      router.replace(`/u/${saved.username}?saved=1`); // the name the server stored, not the one typed
       router.refresh(); // drops the browser's copies of pages read before the save (the old profile)
       return; // the page is leaving; the button stays busy
     } catch (error) {
       sending.current = false;
       setPending(false);
+      if (error instanceof ApiError && error.code === "username_taken") {
+        const name = values.username.trim().toLowerCase();
+        setTaken(name);
+        const again: Errors = { ...problems, username: checkUsername(name, name) };
+        flushSync(() => setShown(again));
+        // Enter in the Username box leaves focus there, so focusFirst moves nothing and the message is
+        // not read: blur first, so the focus event fires again and the field is read with its message.
+        const box = document.getElementById("username");
+        if (document.activeElement === box) box?.blur();
+        focusFirst(FIELDS, again);
+        return;
+      }
       const failure = readFailure(error);
       const field = failure.field && FIELD_OF[failure.field] ? FIELD_OF[failure.field] : failure.field;
       if (error instanceof ApiError && error.code === "validation_error" && FIELDS.includes(field as FieldId)) {
@@ -114,11 +166,19 @@ export function EditProfileForm({ me, limits }: { me: Me; limits: Limits }) {
     }
   };
 
+  // The address the typed name would give (the design's words; "..." while the box is empty).
+  const usernameHint = (
+    <>
+      Your profile address: {host}/u/<b className="font-medium text-ink-2">{values.username.trim().toLowerCase() || "..."}</b>.
+      Changing the username changes this address.
+    </>
+  );
+
   return (
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
       <div className="mt-[24px] grid grid-cols-1 items-start gap-gc min-[68.75rem]:grid-cols-2">
-        <Section id="about-title" title="About you">
+        <Section id="name-card-title" title="Name and username">
           <Field id="name" label="Name" message={shown.name} announce={false}>
             <TextField
               id="name"
@@ -133,6 +193,24 @@ export function EditProfileForm({ me, limits }: { me: Me; limits: Limits }) {
             />
             <LimitNote id="name-limit" max={limits.display_name} />
           </Field>
+          <Field id="username" label="Username" message={shown.username} hint={usernameHint} announce={false}>
+            <TextField
+              id="username"
+              name="username"
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={values.username}
+              onChange={change("username")}
+              maxLength={30}
+              invalid={!!shown.username}
+              describedBy="username-message"
+              hintId="username-hint"
+            />
+          </Field>
+        </Section>
+
+        <Section id="about-title" title="About you">
           <Field
             id="headline"
             label="Headline"

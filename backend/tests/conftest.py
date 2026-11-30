@@ -42,7 +42,7 @@ def migrated_database() -> None:
 
 async def _truncate() -> None:
     async with SessionFactory() as session:
-        await session.execute(text("TRUNCATE projects, users, sessions, login_failures"))
+        await session.execute(text("TRUNCATE projects, users, usernames, sessions, login_failures"))
         await session.commit()
 
 

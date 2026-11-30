@@ -11,11 +11,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.github_oauth import GitHubPerson
-from app.accounts.models import LoginFailure, Session, User
+from app.accounts.models import LoginFailure, Session, User, Username
 from app.accounts.passwords import check_password, hash_password
 from app.accounts.schemas import USERNAME, LogIn, ProfileEdit, SignUp
 from app.catalog import RESERVED_USERNAMES
@@ -30,6 +31,8 @@ FAILURE_WINDOW = timedelta(minutes=15)
 # Which unique rule a sign-up broke, by the constraint's name (db.py's naming convention).
 TAKEN = {
     "uq_users_username": ("username_taken", "This username is taken"),
+    # A name an account held in the past: the usernames table keeps it for that account.
+    "pk_usernames": ("username_taken", "This username is taken"),
     "uq_users_email": ("email_taken", "An account with this email already exists"),
 }
 
@@ -59,15 +62,17 @@ def _broken_constraint(exc: IntegrityError) -> str | None:
 async def sign_up(session: AsyncSession, data: SignUp) -> tuple[User, str]:
     """Creates the account and logs it in. The unique constraints decide whether the username
     and email are free, so two sign-ups at the same moment cannot both get one."""
+    # The id is made here, not at flush, so the usernames row can point to the user.
     user = User(
+        id=uuid.uuid4(),
         username=data.username,
         display_name=data.display_name,
         email=data.email,
         password_hash=await hash_password(data.password),
     )
-    session.add(user)
+    session.add_all([user, Username(name=data.username, user_id=user.id)])
     try:
-        await session.flush()  # writes the user, so the session row can point to it
+        await session.flush()  # writes both, so the session row can point to the user
     except IntegrityError as exc:
         await session.rollback()
         taken = TAKEN.get(_broken_constraint(exc) or "")
@@ -81,11 +86,44 @@ async def sign_up(session: AsyncSession, data: SignUp) -> tuple[User, str]:
 
 
 async def update_profile(session: AsyncSession, user: User, data: ProfileEdit) -> User:
-    """Saves the whole Edit profile form on the logged-in person's own row."""
-    for field, value in data.model_dump().items():
+    """Saves the whole Edit profile form on the logged-in person's own row. A changed username is
+    claimed in the usernames table in the same transaction (see _change_username)."""
+    for field, value in data.model_dump(exclude={"username"}).items():
         setattr(user, field, value)
+    if data.username is not None and data.username != user.username:
+        await _change_username(session, user, data.username)
     await session.commit()
     return user
+
+
+async def _change_username(session: AsyncSession, user: User, new_name: str) -> None:
+    """Moves the account to `new_name`; the caller commits. The primary key of usernames decides
+    whether the name is free: a name held now or in the past by another account is refused, and
+    two renames to one name at the same moment cannot both win. A name this account held before
+    comes back without a new row."""
+    # Plain values: a failed flush rolls the session back, which expires `user`.
+    me, old_name = user.id, user.username
+    # An account made before the usernames table existed has no row for its current name; without
+    # one, nothing would stop another account from taking the old name after this rename.
+    await session.execute(
+        insert(Username).values(name=old_name, user_id=me).on_conflict_do_nothing()
+    )
+    already_mine = await session.scalar(
+        select(Username.name).where(Username.name == new_name, Username.user_id == me)
+    )
+    if already_mine is None:
+        session.add(Username(name=new_name, user_id=me))
+    user.username = new_name
+    try:
+        # Flushed here, not at commit, so a clash can be turned into the "taken" answer. A name
+        # held now by an account that has no row yet is refused by uq_users_username instead.
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        taken = TAKEN.get(_broken_constraint(exc) or "")
+        if taken is None or taken[0] != "username_taken":
+            raise
+        raise AppError(409, *taken) from exc
 
 
 async def _count_attempt(session: AsyncSession, email: str) -> LoginFailure | None:
@@ -204,6 +242,7 @@ async def _create_github_user(session: AsyncSession, person: GitHubPerson) -> Us
     sign-ups at the same moment cannot take the same username or email."""
     for username in _username_candidates(person.login):
         user = User(
+            id=uuid.uuid4(),
             username=username,
             display_name=(person.name or person.login).strip()[:60] or person.login[:60],
             email=person.email,
@@ -211,14 +250,14 @@ async def _create_github_user(session: AsyncSession, person: GitHubPerson) -> Us
             github_login=person.login,
             avatar_url=person.avatar_url,
         )
-        session.add(user)
+        session.add_all([user, Username(name=username, user_id=user.id)])
         try:
             await session.flush()
         except IntegrityError as exc:
             await session.rollback()
             broken = _broken_constraint(exc)
-            if broken == "uq_users_username":
-                continue  # taken: try the next one
+            if broken in ("uq_users_username", "pk_usernames"):
+                continue  # taken now or held in the past: try the next one
             if broken == "uq_users_email":
                 raise GitHubFlowError("email_taken") from exc
             raise GitHubFlowError("failed") from exc  # linked by someone else this instant

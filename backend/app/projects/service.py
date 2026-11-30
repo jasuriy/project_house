@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.accounts.models import User
+from app.accounts.models import User, Username
 from app.catalog import REQUIRED_LISTS, REQUIRED_TEXT, UPLOAD_RULES
 from app.errors import AppError
 from app.github import GitHub, GitHubUnavailable, RepoSnapshot, parse_repo_url
@@ -319,8 +319,14 @@ PROFILE_LIMIT = 96  # the feed's own maximum
 
 
 async def get_profile(session: AsyncSession, storage: Storage, username: str) -> Profile:
-    """A person and their projects, newest first, as the same cards the feed shows."""
-    user = await session.scalar(select(User).where(User.username == username.lower()))
+    """A person and their projects, newest first, as the same cards the feed shows. An old
+    username of an account answers with that account's profile, which carries its current name."""
+    name = username.lower()
+    user = await session.scalar(select(User).where(User.username == name))
+    if user is None:
+        user = await session.scalar(
+            select(User).join(Username, Username.user_id == User.id).where(Username.name == name)
+        )
     if user is None:
         raise AppError(404, "user_not_found", "No one has this username")
     feed = await list_published(session, storage, None, None, PROFILE_LIMIT, owner_id=user.id)

@@ -120,6 +120,7 @@ export type Me = {
 /** The Edit profile form, sent whole on every save (empty text is stored as nothing). */
 export type ProfileEdit = {
   display_name: string;
+  username?: string | null;
   headline: string;
   bio: string;
   company: string;

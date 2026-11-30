@@ -16,17 +16,51 @@ type NavigationLike = {
 // pages are steps of a task, not something to read.
 const isReadingPage = (path: string) => path === "/" || /^\/(projects|u)\/[^/]+$/.test(path);
 
+// What this tab knows about a profile rename (author details Part C), in sessionStorage as JSON:
+// `current` is the profile's address now, `old` the addresses it was renamed away from. Storage can
+// throw (private windows, blocked site data): then nothing is remembered or read, and Back may land
+// on the forward once. An older shape (a bare array) or anything unreadable counts as nothing.
+const RENAMES = "ph_old_profile_paths";
+type Renames = { current: string; old: string[] };
+
+function readRenames(): Renames {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(RENAMES) ?? "null");
+    if (stored && typeof stored.current === "string" && Array.isArray(stored.old)) {
+      return { current: stored.current, old: stored.old.filter((p: unknown) => typeof p === "string") };
+    }
+  } catch {}
+  return { current: "", old: [] };
+}
+
+/**
+ * Called by the Edit profile form after a rename, before it moves to the new address. The new
+ * address leaves the list: after A -> B -> A, A is the live profile again and a fine Back target.
+ */
+export function rememberRename(oldPath: string, newPath: string) {
+  try {
+    const old = readRenames().old.filter((p) => p !== newPath && p !== oldPath);
+    sessionStorage.setItem(RENAMES, JSON.stringify({ current: newPath, old: [...old, oldPath] }));
+  } catch {}
+}
+
 /**
  * The history entry before this one in the tab when it is a page to read, else null. Entries of the
  * page already on screen are passed over (the same address with another query: a profile after Save
  * is /u/x?saved=1, with the earlier /u/x behind it), so Back never lands on the page you are on.
+ * So are the old addresses of a renamed profile, but only while the page on screen is that profile
+ * (they would only forward straight back here, and history entries cannot be rewritten, so the tab
+ * remembers those addresses). From any other page, such as a project, an old address is an ordinary
+ * Back target: it forwards to the live profile, which is where the reader was.
  * entries() lists only this site's pages, so another site never counts.
  */
 function readingEntryBefore(nav: NavigationLike): string | null {
   const entries = nav.entries();
   const pathOf = (i: number) => (entries[i]?.url ? new URL(entries[i].url as string).pathname : null);
+  const renames = readRenames();
+  const old = window.location.pathname === renames.current ? renames.old : [];
   let index = (nav.currentEntry?.index ?? 0) - 1;
-  while (index >= 0 && pathOf(index) === window.location.pathname) index--;
+  while (index >= 0 && (pathOf(index) === window.location.pathname || old.includes(pathOf(index) ?? ""))) index--;
   const path = index >= 0 ? pathOf(index) : null;
   return path !== null && isReadingPage(path) ? entries[index].key : null;
 }
