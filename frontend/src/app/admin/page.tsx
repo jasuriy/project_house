@@ -33,7 +33,7 @@ async function Admin() {
       <SiteHeader
         account={
           <Suspense fallback={null}>
-            <AccountNav />
+            <AccountNav showAdd={false} />
           </Suspense>
         }
       />
