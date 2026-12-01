@@ -52,11 +52,20 @@ Design reference: `docs/design/profile-details/profile-sidebar.html` (copy of th
     1100px: Photo over "Name and username", "About you" over "Details". Phones stack them in that
     order (Photo, Name, About, Details); the focus order to the first error follows it.
 
+11. **Phone and tablet** (Bek, 2026-12-01: "now build them", no artifact). Below desk the photo sits
+    beside the name and @username (72px phone, 96px from 640px; 140/152px from desk as before), and
+    the details are a wrapping row (24px apart) instead of a list. On phones every detail is a 44px
+    row, so the row has one even pitch and links are full tap targets. The owner's hairline spans the
+    column below desk (360px from desk). Measured at 390: first card y 820 for jasurbek's own profile
+    (was 833), y 412 for a short profile; 768: two card columns, first card y 630.
+
 ## Not changed (DEFERRED)
 
 - Backend: the banner API fields, the `banner_key` column and the banner upload kind stay. A banner
   already saved stays in R2, unseen. Removing them is its own task (migration + R2 cleanup).
 - `docs/design/profile-details/edit.html` still draws the banner field.
+- Tablet (640-1099) links stay 32px tall (44px only below 640). An 18-letter single-word name
+  breaks mid-word, beside the photo on phones too. "Log in" wraps at 768.
 - Sticky identity column; designed 1-project state; long-name and long-bio behaviour beyond wrapping.
 
 ## Verification
