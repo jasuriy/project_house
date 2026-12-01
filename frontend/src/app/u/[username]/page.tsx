@@ -1,4 +1,4 @@
-import { LayoutGrid, Plus } from "lucide-react";
+import { CirclePlay, LayoutGrid, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,7 +6,6 @@ import { AccountNav } from "@/components/account/account-nav";
 import { AutoHide } from "@/components/account/auto-hide";
 import { GitHubNotice } from "@/components/account/github-parts";
 import { FeedHeader, ProjectCardView } from "@/components/feed/feed";
-import { card, primaryButton } from "@/components/page/parts";
 import { BackLink } from "@/components/project/back-link";
 import { ProfileHead } from "@/components/profile/profile-head";
 import { SavedNotice } from "@/components/profile/saved-notice";
@@ -95,9 +94,9 @@ async function ProfileView({
           </h2>
           <div className="min-w-0 desk:col-start-2 desk:row-start-2">
             {projects.length === 0 ? (
-              <ProfileEmpty name={user.display_name} isOwner={isOwner} />
+              <ProfileEmpty isOwner={isOwner} />
             ) : (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc">
+              <ul className={cardGrid}>
                 {projects.map((project) => (
                   <ProjectCardView key={project.slug} project={project} catalog={catalog} heading="h3" footer="date" />
                 ))}
@@ -110,29 +109,57 @@ async function ProfileView({
   );
 }
 
-/** No projects yet: the owner gets the way to add one; everyone else a way back to all projects. */
-function ProfileEmpty({ name, isOwner }: { name: string; isOwner: boolean }) {
-  return (
-    <div className={`${card} flex flex-col items-center gap-[12px] px-[24px] py-[64px] text-center`}>
-      <p className="text-h font-semibold">No projects yet</p>
-      <p className="max-w-[420px] text-body text-muted">
-        {isOwner
-          ? "Add your first one: a demo video, the story and the stack on one page. It shows here and in the feed."
-          : `When ${name} publishes a project, it shows here.`}
-      </p>
-      {isOwner ? (
-        <Link href="/new" className={primaryButton}>
-          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
-          Add project
+/** The cards' columns: the empty state's tile takes the first one, so it is a card's width. */
+const cardGrid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc";
+
+/**
+ * No projects yet: one dashed tile in the first card slot (the dashed frame the upload page uses for
+ * "nothing here yet"), so it reads as an empty slot, not a broken box. The name is not repeated: it is
+ * beside the tile. The owner's tile is the way to add one, worded for a first project (the header's
+ * Add project is the same action, so the tile is not a second "Add project" button); a visitor's says
+ * there is nothing yet and offers all projects. The icon is the cards' own "no poster" mark.
+ */
+function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
+  const tile = "flex flex-col items-center rounded-[16px] border-2 border-dashed px-[24px] pb-[24px] text-center";
+  const mark = "inline-flex size-[56px] items-center justify-center rounded-full bg-badge text-primary";
+  if (isOwner) {
+    return (
+      <div className={cardGrid}>
+        <Link
+          href="/new"
+          className={`${tile} border-[#c9c5f5] bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+          aria-labelledby="empty-title"
+          aria-describedby="empty-text"
+        >
+          <span className="flex aspect-video w-full items-center justify-center">
+            <span aria-hidden="true" className={mark}>
+              <Plus size={26} strokeWidth={2} />
+            </span>
+          </span>
+          <span id="empty-title" className="text-h font-semibold text-ink">Add your first project</span>
+          <span id="empty-text" className="mt-[4px] max-w-[320px] text-body text-muted">
+            A demo video, the story and the stack on one page. It shows here and in the feed.
+          </span>
         </Link>
-      ) : (
+      </div>
+    );
+  }
+  return (
+    <div className={cardGrid}>
+      <div className={`${tile} border-[#d3d1e0]`}>
+        <span className="flex aspect-video w-full items-center justify-center">
+          <span aria-hidden="true" className={mark}>
+            <CirclePlay size={26} strokeWidth={2} />
+          </span>
+        </span>
+        <p className="text-h font-semibold">No projects yet</p>
         <Link
           href="/"
-          className="rounded-[4px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+          className="-mb-[10px] -mt-[6px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
         >
           See all projects
         </Link>
-      )}
+      </div>
     </div>
   );
 }

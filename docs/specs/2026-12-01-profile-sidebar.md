@@ -38,6 +38,21 @@ Design reference: `docs/design/profile-details/profile-sidebar.html` (copy of th
    ("Muhammadyusufovich", 32px in 320px) breaks mid-word with no hyphen in Chromium
    (`overflow-wrap:anywhere` does the break). Open.
 
+## Follow-up (Bek, 2026-12-01: "don't need artifact. build it"; "why do we have empty space ...")
+
+9. **0-project state** (`ProfileEmpty`). Was a full-width white card whose visitor text repeated the
+   person's full name, which is already beside it. Now one dashed tile in the first slot of the cards
+   grid (the upload page's dashed "nothing here yet" frame), so it reads as an empty slot:
+   - visitor: icon, "No projects yet", "See all projects";
+   - owner: the whole tile links to /new, "Add your first project" plus one sentence. It is not a
+     second "Add project" button beside the header's.
+   The tile is a card's width, not its height (227px vs a card's 399px at 1440, measured). Space
+   below the tile stays: the person has no projects.
+10. **Edit profile gap.** The four cards were one 2-column grid of rows; without the banner the Photo
+    card is about 196px shorter than "About you", so row 2 left a hole under it. Now two stacks from
+    1100px: Photo over "Name and username", "About you" over "Details". Phones stack them in that
+    order (Photo, Name, About, Details); the focus order to the first error follows it.
+
 ## Not changed (DEFERRED)
 
 - Backend: the banner API fields, the `banner_key` column and the banner upload kind stay. A banner

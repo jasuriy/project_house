@@ -21,7 +21,7 @@ import {
 } from "./profile-images";
 
 // The Edit profile form (author details Parts B, C and D, design: docs/design/profile-details/edit.html).
-// Four cards: row 1 "Photo" | "About you", row 2 "Name and username" | "Details".
+// Four cards in two stacks: "Photo" over "Name and username" | "About you" over "Details".
 // - Changes wait for Save; there is no Cancel and no warning when leaving (Back is the way out).
 // - Name and Username are checked here when Save is pressed (Username with the catalog's rules and
 //   the sign-up page's messages); every other answer comes from the server (one message per field,
@@ -40,7 +40,7 @@ import {
 
 type Limits = Catalog["profile_limits"];
 // In the order the boxes appear on the page (the order focus follows to the first problem).
-const FIELDS = ["headline", "bio", "name", "username", "company", "location", "email"] as const;
+const FIELDS = ["name", "username", "headline", "bio", "company", "location", "email"] as const;
 const FOCUS_ORDER = [...IMAGE_IDS, ...FIELDS];
 type FieldId = (typeof FIELDS)[number];
 type Values = Record<FieldId, string> & { open: boolean };
@@ -317,171 +317,174 @@ export function EditProfileForm({
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
       <div className="mt-[24px] grid grid-cols-1 items-start gap-gc max-sm:mt-[20px] max-sm:gap-gs min-[68.75rem]:grid-cols-2">
-        <Section id="images-title" title="Photo">
-          <PhotoField
-            name={me.display_name}
-            src={images.photo.src}
-            accept={accept}
-            disabled={pending}
-            message={imageNote.photo ?? null}
-            onFile={pick("photo")}
-            onRemove={removeImage("photo")}
-          />
-        </Section>
-
-        <Section id="about-title" title="About you">
-          <Field
-            id="headline"
-            label="Headline"
-            count={{ value: values.headline.length, max: limits.headline }}
-            message={shown.headline}
-            announce={false}
-          >
-            <TextField
+        {/* Two stacks, not one grid of rows: a short card would leave a hole under it until the
+            taller card beside it ends. Below the desk breakpoint the stacks follow each other. */}
+        <div className="flex min-w-0 flex-col gap-gc max-sm:gap-gs">
+          <Section id="images-title" title="Photo">
+            <PhotoField
+              name={me.display_name}
+              src={images.photo.src}
+              accept={accept}
+              disabled={pending}
+              message={imageNote.photo ?? null}
+              onFile={pick("photo")}
+              onRemove={removeImage("photo")}
+            />
+          </Section>
+          <Section id="name-card-title" title="Name and username">
+            <Field id="name" label="Name" message={shown.name} announce={false}>
+              <TextField
+                id="name"
+                name="display_name"
+                autoComplete="name"
+                value={values.name}
+                onChange={change("name")}
+                maxLength={limits.display_name}
+                invalid={!!shown.name}
+                describedBy="name-message"
+                hintId="name-limit"
+              />
+              <LimitNote id="name-limit" max={limits.display_name} />
+            </Field>
+            <Field id="username" label="Username" message={shown.username} hint={usernameHint} announce={false}>
+              <TextField
+                id="username"
+                name="username"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={values.username}
+                onChange={change("username")}
+                maxLength={30}
+                invalid={!!shown.username}
+                describedBy="username-message"
+                hintId="username-hint"
+              />
+            </Field>
+          </Section>
+        </div>
+        <div className="flex min-w-0 flex-col gap-gc max-sm:gap-gs">
+          <Section id="about-title" title="About you">
+            <Field
               id="headline"
-              name="headline"
-              value={values.headline}
-              onChange={change("headline")}
-              maxLength={limits.headline}
-              placeholder="e.g. Backend engineer"
-              invalid={!!shown.headline}
-              describedBy="headline-message"
-              hintId="headline-limit"
-            />
-            <LimitNote id="headline-limit" max={limits.headline} />
-          </Field>
-          <Field
-            id="bio"
-            label="Bio"
-            count={{ value: values.bio.length, max: limits.bio }}
-            message={shown.bio}
-            announce={false}
-          >
-            <TextAreaField
+              label="Headline"
+              count={{ value: values.headline.length, max: limits.headline }}
+              message={shown.headline}
+              announce={false}
+            >
+              <TextField
+                id="headline"
+                name="headline"
+                value={values.headline}
+                onChange={change("headline")}
+                maxLength={limits.headline}
+                placeholder="e.g. Backend engineer"
+                invalid={!!shown.headline}
+                describedBy="headline-message"
+                hintId="headline-limit"
+              />
+              <LimitNote id="headline-limit" max={limits.headline} />
+            </Field>
+            <Field
               id="bio"
-              value={values.bio}
-              onChange={change("bio")}
-              maxLength={limits.bio}
-              placeholder="A sentence or two about you and what you build"
-              invalid={!!shown.bio}
-              describedBy="bio-message"
-              hintId="bio-limit"
-              oneParagraph
-              className="min-h-[96px] leading-[1.6]"
-            />
-            <LimitNote id="bio-limit" max={limits.bio} />
-          </Field>
-          {/* The whole row is the target: the label's ::after covers it, so a click on the words, the
-              hint or the empty part toggles the box. The hint stays outside the label, so it
-              describes the checkbox (aria-describedby) instead of becoming part of its name. */}
-          <div className="relative flex min-h-[44px] items-start gap-[12px] pt-[10px]">
-            <input
-              id="open"
-              name="open_to_work"
-              type="checkbox"
-              checked={values.open}
-              onChange={(e) => setValues({ ...values, open: e.target.checked })}
-              aria-describedby="open-hint"
-              className="mt-[2px] size-[20px] shrink-0 cursor-pointer accent-primary"
-            />
-            <div>
-              <label
-                htmlFor="open"
-                className="cursor-pointer text-body font-medium text-ink after:absolute after:inset-0 after:cursor-pointer after:content-['']"
-              >
-                Open to work
-              </label>
-              <p id="open-hint" className="text-cap text-muted">
-                Shows an &quot;Open to work&quot; badge under your name.
-              </p>
+              label="Bio"
+              count={{ value: values.bio.length, max: limits.bio }}
+              message={shown.bio}
+              announce={false}
+            >
+              <TextAreaField
+                id="bio"
+                value={values.bio}
+                onChange={change("bio")}
+                maxLength={limits.bio}
+                placeholder="A sentence or two about you and what you build"
+                invalid={!!shown.bio}
+                describedBy="bio-message"
+                hintId="bio-limit"
+                oneParagraph
+                className="min-h-[96px] leading-[1.6]"
+              />
+              <LimitNote id="bio-limit" max={limits.bio} />
+            </Field>
+            {/* The whole row is the target: the label's ::after covers it, so a click on the words, the
+                hint or the empty part toggles the box. The hint stays outside the label, so it
+                describes the checkbox (aria-describedby) instead of becoming part of its name. */}
+            <div className="relative flex min-h-[44px] items-start gap-[12px] pt-[10px]">
+              <input
+                id="open"
+                name="open_to_work"
+                type="checkbox"
+                checked={values.open}
+                onChange={(e) => setValues({ ...values, open: e.target.checked })}
+                aria-describedby="open-hint"
+                className="mt-[2px] size-[20px] shrink-0 cursor-pointer accent-primary"
+              />
+              <div>
+                <label
+                  htmlFor="open"
+                  className="cursor-pointer text-body font-medium text-ink after:absolute after:inset-0 after:cursor-pointer after:content-['']"
+                >
+                  Open to work
+                </label>
+                <p id="open-hint" className="text-cap text-muted">
+                  Shows an &quot;Open to work&quot; badge under your name.
+                </p>
+              </div>
             </div>
-          </div>
-        </Section>
-
-        <Section id="name-card-title" title="Name and username">
-          <Field id="name" label="Name" message={shown.name} announce={false}>
-            <TextField
-              id="name"
-              name="display_name"
-              autoComplete="name"
-              value={values.name}
-              onChange={change("name")}
-              maxLength={limits.display_name}
-              invalid={!!shown.name}
-              describedBy="name-message"
-              hintId="name-limit"
-            />
-            <LimitNote id="name-limit" max={limits.display_name} />
-          </Field>
-          <Field id="username" label="Username" message={shown.username} hint={usernameHint} announce={false}>
-            <TextField
-              id="username"
-              name="username"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={values.username}
-              onChange={change("username")}
-              maxLength={30}
-              invalid={!!shown.username}
-              describedBy="username-message"
-              hintId="username-hint"
-            />
-          </Field>
-        </Section>
-
-        <Section id="details-title" title="Details">
-          <Field id="company" label="Company or work" message={shown.company} announce={false}>
-            <TextField
-              id="company"
-              name="company"
-              autoComplete="organization"
-              value={values.company}
-              onChange={change("company")}
-              maxLength={limits.company}
-              placeholder="e.g. Freelance"
-              invalid={!!shown.company}
-              describedBy="company-message"
-              hintId="company-limit"
-            />
-            <LimitNote id="company-limit" max={limits.company} />
-          </Field>
-          <Field id="location" label="Location" message={shown.location} announce={false}>
-            <TextField
-              id="location"
-              name="location"
-              value={values.location}
-              onChange={change("location")}
-              maxLength={limits.location}
-              placeholder="e.g. Tashkent, Uzbekistan"
-              invalid={!!shown.location}
-              describedBy="location-message"
-              hintId="location-limit"
-            />
-            <LimitNote id="location-limit" max={limits.location} />
-          </Field>
-          <Field
-            id="email"
-            label="Public email"
-            message={shown.email}
-            hint="Shown on your profile. The email you log in with stays private."
-            announce={false}
-          >
-            <TextField
+          </Section>
+          <Section id="details-title" title="Details">
+            <Field id="company" label="Company or work" message={shown.company} announce={false}>
+              <TextField
+                id="company"
+                name="company"
+                autoComplete="organization"
+                value={values.company}
+                onChange={change("company")}
+                maxLength={limits.company}
+                placeholder="e.g. Freelance"
+                invalid={!!shown.company}
+                describedBy="company-message"
+                hintId="company-limit"
+              />
+              <LimitNote id="company-limit" max={limits.company} />
+            </Field>
+            <Field id="location" label="Location" message={shown.location} announce={false}>
+              <TextField
+                id="location"
+                name="location"
+                value={values.location}
+                onChange={change("location")}
+                maxLength={limits.location}
+                placeholder="e.g. Tashkent, Uzbekistan"
+                invalid={!!shown.location}
+                describedBy="location-message"
+                hintId="location-limit"
+              />
+              <LimitNote id="location-limit" max={limits.location} />
+            </Field>
+            <Field
               id="email"
-              name="public_email"
-              type="email"
-              autoComplete="off"
-              value={values.email}
-              onChange={change("email")}
-              maxLength={limits.public_email}
-              placeholder="e.g. you@example.com"
-              invalid={!!shown.email}
-              describedBy="email-message"
-              hintId="email-hint"
-            />
-          </Field>
-        </Section>
+              label="Public email"
+              message={shown.email}
+              hint="Shown on your profile. The email you log in with stays private."
+              announce={false}
+            >
+              <TextField
+                id="email"
+                name="public_email"
+                type="email"
+                autoComplete="off"
+                value={values.email}
+                onChange={change("email")}
+                maxLength={limits.public_email}
+                placeholder="e.g. you@example.com"
+                invalid={!!shown.email}
+                describedBy="email-message"
+                hintId="email-hint"
+              />
+            </Field>
+          </Section>
+        </div>
       </div>
 
       {/* The message above the button, as on the sign-up and login forms: beside it, a phone's width
