@@ -80,10 +80,14 @@ const toProfile = (v: Values, loadedUsername: string): ProfileEdit => {
   };
 };
 
-/** A section card: a title, then its fields (the Edit profile mockup's own card, no icon). */
+/** A section card: a title, then its fields (the Edit profile mockup's own card, no icon). On a phone it
+ * runs edge to edge (the page's 16px side padding is taken back) with 16px inside. */
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className={`${card} flex flex-col gap-[16px] p-pi`}>
+    <section
+      aria-labelledby={id}
+      className={`${card} flex flex-col gap-[16px] p-pi max-sm:-mx-[16px] max-sm:rounded-none max-sm:border-x-0 max-sm:p-[16px]`}
+    >
       <h2 id={id} className="min-h-[28px] text-h font-semibold">
         {title}
       </h2>
@@ -316,7 +320,7 @@ export function EditProfileForm({
   return (
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
-      <div className="mt-[24px] grid grid-cols-1 items-start gap-gc min-[68.75rem]:grid-cols-2">
+      <div className="mt-[24px] grid grid-cols-1 items-start gap-gc max-sm:mt-[20px] max-sm:gap-gs min-[68.75rem]:grid-cols-2">
         <Section id="images-title" title="Photo and banner">
           <PhotoField
             name={me.display_name}
@@ -493,10 +497,11 @@ export function EditProfileForm({
       </div>
 
       {/* The message above the button, as on the sign-up and login forms: beside it, a phone's width
-          squeezes the button and wraps its label. */}
-      <div className="mt-[24px] flex flex-col items-start gap-[12px]">
+          squeezes the button and wraps its label. On a phone the pair is a bar fixed to the bottom of the
+          screen, so Save is always in reach and the message (inside the bar) stays visible. */}
+      <div className="mt-[24px] flex flex-col items-start gap-[12px] max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:m-0 max-sm:items-stretch max-sm:bg-card max-sm:px-[16px] max-sm:pt-[12px] max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:shadow-[0_-1px_0_var(--color-line)]">
         <FormAlert key={attempt} message={alert} />
-        <SubmitButton pending={pending} label="Save changes" pendingLabel="Saving..." className="w-auto px-[24px]" />
+        <SubmitButton pending={pending} label="Save changes" pendingLabel="Saving..." className="w-auto px-[24px] max-sm:w-full" />
       </div>
     </form>
   );

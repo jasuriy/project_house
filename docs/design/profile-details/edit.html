@@ -68,6 +68,27 @@ textarea.box { height: auto; min-height: 96px; padding: 10px 14px; line-height: 
 .saved-note { font-size: var(--fs-cap); color: var(--muted); }
 .mini { display: inline-flex; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; background: var(--badge); color: var(--primary-ink); align-items: center; justify-content: center; font-weight: 600; }
 .mini img { width: 100%; height: 100%; object-fit: cover; }
+
+/* --- PHONE (proposal 2026-11-30): below 640px, the live phone scale (title 28px, body 16px).
+   - Sections run edge to edge, stacked with a 12px grey gap (as the phone profile and sign-up): no 16px
+     page gutter plus 24px card padding, so fields are 343px at 375 instead of 294px.
+   - Photo row: the photo, then Change photo and Remove on one line (they fit at 343px), hint below.
+   - Save changes lives in a bar fixed to the bottom of the screen, full width: on a long form it is
+     always one tap away instead of ~1800px down.
+   - Image buttons keep their 40px drawing with an invisible 44px touch area. */
+@media (max-width: 40rem) {
+  :root { --fs-title: 28px; --fs-body: 16px; --pi: 16px; }
+  main { padding: 16px 0 96px; }
+  .back, .title, .lead { margin-left: 16px; margin-right: 16px; }
+  .cols { margin-top: 20px; gap: 12px; }
+  .section { border-radius: 0; border-left: 0; border-right: 0; }
+  .photo-row { gap: 12px; }
+  .photo-row .row { flex-wrap: nowrap; }
+  .btn-quiet2, .btn-text { position: relative; }
+  .btn-quiet2::after, .btn-text::after { content: ""; position: absolute; inset: -2px 0; }
+  .actions { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--card); box-shadow: 0 -1px 0 var(--line); }
+  .actions .submit { width: 100%; height: 44px; justify-content: center; }
+}
 </style>
 </head>
 <body>

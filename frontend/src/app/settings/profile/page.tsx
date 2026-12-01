@@ -43,7 +43,7 @@ async function EditProfile() {
           </Suspense>
         }
       />
-      <main className="mx-auto max-w-[1920px] px-[16px] pb-[48px] pt-[16px] sm:px-[48px]">
+      <main className="mx-auto max-w-[1920px] px-[16px] pb-[48px] pt-[16px] max-sm:pb-[calc(96px+env(safe-area-inset-bottom))] sm:px-[48px]">
         <BackLink fallback={`/u/${me.username}`} />
         <h1 className="text-title font-bold tracking-[-0.02em]">Edit profile</h1>
         <EditProfileForm

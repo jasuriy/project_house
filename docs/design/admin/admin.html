@@ -71,6 +71,40 @@ a.plain:hover { text-decoration: underline; }
 .btn-danger:hover { background: #991b1b; }
 .notice { display: flex; gap: 8px; max-width: 640px; margin-top: 16px; border-radius: 10px; border: 1px solid var(--halo); background: var(--badge); padding: 10px 12px; font-size: var(--fs-body); color: var(--primary-ink); }
 .notice svg { flex-shrink: 0; margin-top: 3px; }
+
+.m-label { display: none; }
+
+/* --- PHONE (proposal 2026-11-30): below 640px. Tables do not fit a phone (they scrolled sideways and
+   wrapped names over four lines), so each row becomes a small block: name (or project) with Delete on
+   the right, then the email (or owner), then the facts in muted small text. The header row is hidden;
+   the facts carry their own words ("Joined 30 Nov 2026", "GitHub: jasuriy", "2 projects"). Lists run
+   edge to edge as the other phone pages. */
+@media (max-width: 40rem) {
+  :root { --fs-title: 28px; --fs-body: 16px; --pi: 16px; }
+  main { padding: 16px 0 32px; }
+  .title, .lead, #notice-slot, .notice { margin-left: 16px; margin-right: 16px; }
+  .list { border-radius: 0; border-left: 0; border-right: 0; margin-top: 20px; }
+  .scroll { overflow: visible; }
+  table, tbody { display: block; }
+  thead { display: none; }
+  /* One block per row: name and Delete on the first line; the email on its own line (users); the
+     short facts flow on one line after it. */
+  tr { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 16px; row-gap: 2px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  td { display: block; padding: 0; border: 0; text-align: left; }
+  th:first-child, td:first-child, th:last-child, td:last-child { padding: 0; text-align: left; }
+  tbody tr:hover td { background: transparent; }
+  td:first-child { order: 0; flex: 1 0 calc(100% - 96px); min-width: 0; } /* the whole first line, next to Delete */
+  td:last-child { order: 1; margin-top: -4px; }
+  td:not(:first-child):not(:last-child) { order: 2; font-size: var(--fs-cap); line-height: var(--lh-cap); color: var(--muted); }
+  #users td:nth-child(2) { flex-basis: 100%; margin-top: 6px; font-size: var(--fs-body); color: var(--ink-2); }
+  #projects td:nth-child(2) { margin-top: 6px; }
+  #projects td:nth-child(2) ~ td:not(:last-child) { margin-top: 6px; }
+  #users td:nth-child(n+3):not(:last-child) { margin-top: 0; }
+  td.num { text-align: left; }
+  .btn-delete { position: relative; }
+  .btn-delete::after { content: ""; position: absolute; inset: -4px 0; }
+  .m-label { display: inline; }
+}
 </style>
 </head>
 <body>
@@ -122,15 +156,15 @@ document.getElementById("users-count").textContent = USERS.length;
 document.getElementById("projects-count").textContent = PROJECTS.length;
 document.getElementById("users").innerHTML = USERS.map((x) => `<tr>
   <td><div class="who">${x.photo ? `<img src="${x.photo}" alt="">` : `<span class="initial" aria-hidden="true">${e(x.n[0])}</span>`}<div><b><a class="plain" href="/u/${e(x.u)}">${e(x.n)}</a>${x.you ? '<span class="you">You</span>' : ""}</b><small>@${e(x.u)}</small></div></div></td>
-  <td>${e(x.e)}</td><td class="muted">${x.j}</td>
-  <td>${x.gh ? e(x.gh) : '<span class="muted">Not connected</span>'}</td>
-  <td class="num">${x.p}</td>
+  <td>${e(x.e)}</td><td class="muted"><span class="m-label">Joined </span>${x.j}</td>
+  <td><span class="m-label">GitHub: </span>${x.gh ? e(x.gh) : '<span class="muted">Not connected</span>'}</td>
+  <td class="num">${x.p}<span class="m-label"> ${x.p === 1 ? 'project' : 'projects'}</span></td>
   <td>${x.you ? "" : `<button class="btn-delete" type="button" aria-label="Delete @${e(x.u)}">Delete</button>`}</td>
 </tr>`).join("");
 document.getElementById("projects").innerHTML = PROJECTS.map((x) => `<tr>
   <td><a class="plain" href="/projects/${e(x.s)}">${e(x.n)}</a><div class="muted" style="font-size:var(--fs-cap)">/projects/${e(x.s)}</div></td>
-  <td><a class="plain" href="/u/${e(x.o)}" style="font-weight:500">@${e(x.o)}</a></td>
-  <td class="muted">${x.d}</td>
+  <td><span class="m-label">By </span><a class="plain" href="/u/${e(x.o)}" style="font-weight:500">@${e(x.o)}</a></td>
+  <td class="muted"><span class="m-label">Published </span>${x.d}</td>
   <td><span class="status"><i aria-hidden="true"></i>${x.st}</span></td>
   <td><button class="btn-delete" type="button" aria-label="Delete ${e(x.n)}">Delete</button></td>
 </tr>`).join("");
