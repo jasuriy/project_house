@@ -6,14 +6,15 @@ import { Avatar } from "@/components/account/avatar";
 import type { Catalog } from "@/lib/api";
 import { ImageTooLargeError, redrawImage } from "@/lib/upload";
 
-// The "Photo and banner" card's two fields on Edit profile (author details Part D, design:
-// docs/design/profile-details/edit.html). Picking, dropping or removing an image only changes the
-// form; nothing is sent until Save (the form does the upload).
+// The "Photo" card's field on Edit profile (author details Part D, design:
+// docs/design/profile-details/edit.html; the banner field was removed with the sidebar profile,
+// 2026-12-01). Picking or removing the photo only changes the form; nothing is sent until Save (the
+// form does the upload). The ids are a list so the form's code stays per image.
 
-export const IMAGE_IDS = ["photo", "banner"] as const;
+export const IMAGE_IDS = ["photo"] as const;
 export type ImageId = (typeof IMAGE_IDS)[number];
 /** The upload kind (and catalog rule) of each image. */
-export const IMAGE_KIND = { photo: "avatar", banner: "banner" } as const;
+export const IMAGE_KIND = { photo: "avatar" } as const;
 export type ImageKind = (typeof IMAGE_KIND)[ImageId];
 export type ImageRules = Pick<Catalog["upload_rules"], ImageKind>;
 /** A message under an image field; `announce`: read it out as it appears (focus does not move there). */
@@ -25,7 +26,6 @@ const TOO_MANY_PIXELS = "This image is too large. Choose one under 100 megapixel
 /** The box each kind of image is drawn into before upload (never enlarged): a photo shows at 24 to 96 px. */
 const IMAGE_FIT = {
   avatar: { maxWidth: 1024, maxHeight: 1024 },
-  banner: { maxWidth: 3600, maxHeight: Infinity },
 } as const;
 const tooBig = (size: number, max: number) => `This image is ${Math.ceil(size / MB)} MB. Choose one up to ${max / MB} MB.`;
 
@@ -152,11 +152,12 @@ function FileInput({ inputRef, accept, onFile }: { inputRef: RefObject<HTMLInput
   );
 }
 
-/** A label above the control, as the form kit's fields have (the control is not one input, so a group). */
+/** The control's group (it is not one input). Its name is for screen readers only: the card's title
+ * already says "Photo" on screen. */
 function Group({ id, label, children }: { id: ImageId; label: string; children: ReactNode }) {
   return (
     <div role="group" aria-labelledby={`${id}-label`} className="flex min-w-0 flex-col gap-[6px]">
-      <span id={`${id}-label`} className="flex min-h-[20px] items-center text-cap font-medium text-ink">
+      <span id={`${id}-label`} className="sr-only">
         {label}
       </span>
       {children}
@@ -199,69 +200,6 @@ export function PhotoField({ name, src, accept, disabled, message, onFile, onRem
           <Note id="photo" hint="JPG, PNG or WebP, up to 5 MB. A square photo works best." message={message} className="mt-[6px]" />
         </div>
       </div>
-    </Group>
-  );
-}
-
-/** The 4:1 banner, Change banner and Remove; with none, the dashed frame is the upload button (click, Enter, or drop). */
-export function BannerField({ src, accept, disabled, message, onFile, onRemove }: FieldProps & { src: string | null }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const choose = () => !disabled && inputRef.current?.click();
-  return (
-    <Group id="banner" label="Banner">
-      <FileInput inputRef={inputRef} accept={accept} onFile={onFile} />
-      {src ? (
-        <>
-          <div className="aspect-[4/1] w-full overflow-hidden rounded-[16px] bg-chip">
-            {/* A plain img: a saved banner is a signed link to another host; a picked one is an object URL. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="Your banner" className="block h-full w-full object-cover" />
-          </div>
-          <div className="flex flex-wrap items-center gap-[8px]">
-            <button
-              type="button"
-              id="banner"
-              onClick={choose}
-              aria-disabled={disabled || undefined}
-              aria-describedby={describedBy("banner", message)}
-              className={quietButton}
-            >
-              <UploadIcon />
-              Change banner
-            </button>
-            <button type="button" aria-label="Remove banner" onClick={onRemove} aria-disabled={disabled || undefined} className={textButton}>
-              Remove
-            </button>
-          </div>
-        </>
-      ) : (
-        <button
-          type="button"
-          id="banner"
-          onClick={choose}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(!disabled);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragging(false);
-            const file = e.dataTransfer.files[0];
-            if (file && !disabled) onFile(file);
-          }}
-          aria-disabled={disabled || undefined}
-          aria-describedby={describedBy("banner", message)}
-          className={`flex min-h-[72px] w-full cursor-pointer items-center justify-center gap-[8px] rounded-[16px] border border-dashed px-[16px] py-[12px] text-cap font-semibold text-primary-strong transition-colors hover:border-primary hover:bg-badge aria-disabled:hover:border-[#a9a7c0] aria-disabled:hover:bg-transparent ${off} ${focusRing} ${
-            dragging ? "border-primary bg-badge" : "border-[#a9a7c0]"
-          }`}
-        >
-          <UploadIcon />
-          Upload a banner, or drop an image here
-        </button>
-      )}
-      <Note id="banner" hint="JPG, PNG or WebP, up to 10 MB. Best at 3200 x 800. Keep text away from the bottom-left (photo) and top-left (Back)." message={message} />
     </Group>
   );
 }

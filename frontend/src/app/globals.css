@@ -51,6 +51,8 @@
   --text-h--line-height: 28px;
   --text-title: var(--fs-title);
   --text-title--line-height: 1.1;
+  --text-name: var(--fs-name); /* the name in the profile's identity column (narrower than a title) */
+  --text-name--line-height: 1.15;
   --text-mono: var(--fs-mono);
   --spacing-chip: var(--chip);
   --spacing-pc: var(--pc);
@@ -66,6 +68,7 @@
   --fs-body: 15px;
   --fs-h: 17px;
   --fs-title: 40px;
+  --fs-name: 32px;
   --fs-mono: 13px;
   --chip: 28px;
   --pc: 16px; /* card padding */
@@ -81,6 +84,7 @@
 @media (width < 40rem) {
   :root {
     --fs-title: 28px;
+    --fs-name: 28px;
     --fs-body: 16px;
   }
 }
@@ -92,6 +96,7 @@
     --fs-body: 17px;
     --fs-h: 21px;
     --fs-title: 56px;
+    --fs-name: 40px;
     --fs-mono: 15px;
     --chip: 32px;
     --pc: 24px;

@@ -1,0 +1,272 @@
+<title>Profile Refined A</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a review document. Intro, then four alternatives, each = name, references, a true-size
+   1440x900 frame scaled to the column, critique, verdict; ranked recommendation at the end.
+   Review-page tokens follow the viewer's theme; the frames draw the app itself (light, fixed colours). */
+:root {
+  --bg: #f4f4f8; --surface: #ffffff; --ink: #17162f; --ink-2: #3d3c55; --muted: #5b5a74; --line: #e3e2ee;
+  --accent: #4f46e5; --good: #15803d; --warn: #a16207; --bad: #b91c1c;
+  --font: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --fs-cap: 13px; --fs-body: 15px; --fs-h: 17px; --fs-title: 34px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121222; --surface: #1b1b2e; --ink: #ecebf7; --ink-2: #c9c8dc; --muted: #9b9ab4; --line: #2c2b44;
+  --accent: #8b85ff; --good: #4ade80; --warn: #facc15; --bad: #f87171; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121222; --surface: #1b1b2e; --ink: #ecebf7; --ink-2: #c9c8dc; --muted: #9b9ab4; --line: #2c2b44;
+  --accent: #8b85ff; --good: #4ade80; --warn: #facc15; --bad: #f87171; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--fs-body); line-height: 1.55; margin: 0; }
+.doc { max-width: 1240px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: var(--fs-title); line-height: 1.15; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h3 { font-size: var(--fs-h); margin: 0 0 6px; }
+p { margin: 0; max-width: 72ch; }
+.lede { margin-top: 12px; color: var(--ink-2); }
+.baseline { margin-top: 16px; padding: 12px 16px; border-left: 3px solid var(--line); color: var(--muted); font-size: var(--fs-cap); }
+.alt { margin-top: 56px; display: grid; gap: 16px; }
+.alt__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.tag { font-size: var(--fs-cap); font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.refs { font-size: var(--fs-cap); color: var(--muted); }
+.refs b { color: var(--ink-2); font-weight: 600; }
+.stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1440 / 900; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f5f5fa; }
+.stage .frame { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; transform-origin: 0 0; transform: scale(var(--s, .6)); }
+.crit { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.crit section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.crit ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: var(--fs-cap); line-height: 1.6; }
+.crit li + li { margin-top: 4px; }
+.verdict { font-weight: 600; }
+.verdict.keep { color: var(--good); } .verdict.adapt { color: var(--warn); } .verdict.reject { color: var(--bad); }
+.rank { margin-top: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+.rank ol { margin: 12px 0 0; padding-left: 20px; color: var(--ink-2); }
+.rank li + li { margin-top: 8px; }
+@media (max-width: 40rem) { :root { --fs-title: 26px; } h2 { font-size: 20px; } }
+
+/* ---------- the app, drawn inside each frame (fixed light palette from DESIGN.md) ---------- */
+.frame { --p: #4f46e5; --p2: #4338ca; --pi: #3730a3; --wash: #e9e7fd; --chip: #f1f0fa; --halo: #cfcbf6;
+  --page: #f5f5fa; --card: #fff; --l: #e6e5ef; --k: #17162f; --k2: #3d3c55; --m: #5b5a74;
+  background: var(--page); color: var(--k); font-family: "Golos Text", ui-sans-serif, system-ui, sans-serif; font-size: 15px; line-height: 1.5; overflow: hidden; }
+.f-head { height: 68px; background: var(--card); box-shadow: 0 1px 0 var(--l); display: grid; grid-template-columns: 1fr 560px 1fr; align-items: center; gap: 24px; padding: 0 48px; }
+.f-logo { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.f-logo i { position: relative; width: 22px; height: 22px; }
+.f-logo i::before, .f-logo i::after { content: ""; position: absolute; width: 13px; height: 13px; border-radius: 4px; }
+.f-logo i::before { left: 1px; top: 1px; background: #4f46e5; } .f-logo i::after { left: 8px; top: 8px; background: rgba(139,92,246,.9); }
+.f-search { height: 44px; border-radius: 999px; background: var(--page); display: flex; align-items: center; padding: 0 18px; color: var(--m); }
+.f-search::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--m); border-radius: 50%; margin-right: 12px; }
+.f-acct { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.f-add { height: 40px; padding: 0 16px; border-radius: 8px; background: var(--p); color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.f-add::before { content: "+"; font-size: 18px; line-height: 1; font-weight: 500; }
+.f-me { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #c7c3f3, #8f88e6); }
+.f-main { padding: 24px 48px; }
+.photo { border-radius: 50%; background:
+  radial-gradient(circle at 50% 38%, #f1d3bd 0 18%, transparent 19%),
+  radial-gradient(ellipse at 50% 92%, #3a3f5c 0 38%, transparent 39%),
+  linear-gradient(160deg, #d9dbe6, #aeb3c8); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--halo); flex-shrink: 0; }
+.name { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.handle { color: var(--m); font-size: 17px; }
+.headline { font-size: 17px; font-weight: 500; }
+.bio { color: var(--k2); }
+.open { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--wash); color: var(--pi); font-size: 13px; font-weight: 600; }
+.open::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--p); }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--m); font-size: 15px; }
+.facts span { display: inline-flex; align-items: center; gap: 8px; height: 30px; }
+.facts span::before { content: ""; flex-shrink: 0; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.facts span:nth-child(1) { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%2216%22%20height%3D%2220%22%20x%3D%224%22%20y%3D%222%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M9%2022v-4h6v4%22/%3E%3Cpath%20d%3D%22M8%206h.01M16%206h.01M12%206h.01M12%2010h.01M12%2014h.01M16%2010h.01M16%2014h.01M8%2010h.01M8%2014h.01%22/%3E%3C/svg%3E"); }
+.facts span:nth-child(2) { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2010c0%204.99-5.54%2010.19-7.4%2011.8a1%201%200%200%201-1.2%200C9.54%2020.19%204%2014.99%204%2010a8%208%200%200%201%2016%200%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%223%22/%3E%3C/svg%3E"); }
+.facts span:nth-child(3) { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%2220%22%20height%3D%2216%22%20x%3D%222%22%20y%3D%224%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22m22%207-8.97%205.7a1.94%201.94%200%200%201-2.06%200L2%207%22/%3E%3C/svg%3E"); }
+.facts span:nth-child(4) { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M15%2022v-4a4.8%204.8%200%200%200-1-3.5c3%200%206-2%206-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35%200-3.5%200%200-1%200-3%201.5-2.64-.5-5.36-.5-8%200C6%202%205%202%205%202c-.3%201.15-.3%202.35%200%203.5A5.403%205.403%200%200%200%204%209c0%203.5%203%205.5%206%205.5-.39.49-.68%201.05-.85%201.65-.17.6-.22%201.23-.15%201.85v4%22/%3E%3Cpath%20d%3D%22M9%2018c-4.51%202-5-2-7-2%22/%3E%3C/svg%3E"); }
+.facts span:nth-child(5) { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%202v4M16%202v4%22/%3E%3Crect%20width%3D%2218%22%20height%3D%2218%22%20x%3D%223%22%20y%3D%224%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M3%2010h18%22/%3E%3C/svg%3E"); }
+.facts a { color: var(--k2); font-weight: 500; text-decoration: none; }
+.btnq { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--l); background: var(--card); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; color: var(--k); }
+.sec { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+.sec::before { content: ""; flex-shrink: 0; width: 18px; height: 18px; background: var(--p); -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%223%22%20y%3D%223%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%2214%22%20y%3D%223%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%2214%22%20y%3D%2214%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%223%22%20y%3D%2214%22%20rx%3D%221%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%223%22%20y%3D%223%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%2214%22%20y%3D%223%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%2214%22%20y%3D%2214%22%20rx%3D%221%22/%3E%3Crect%20width%3D%227%22%20height%3D%227%22%20x%3D%223%22%20y%3D%2214%22%20rx%3D%221%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.sec span { color: var(--m); font-weight: 500; font-size: 15px; }
+.cards { display: grid; gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--l); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.poster { aspect-ratio: 16 / 9; position: relative; overflow: hidden; }
+.p-gpt { background: linear-gradient(#fbf8ee, #f4efdf); }
+.p-gpt::before { content: "What should we research?"; position: absolute; left: 18%; top: 16%; font: 600 15px/1.2 Georgia, serif; color: #2b2b2b; width: 50%; }
+.p-gpt::after { content: ""; position: absolute; left: 18%; right: 18%; top: 44%; height: 28%; background: repeating-linear-gradient(#fff 0 10px, #ece7d6 10px 11px); border: 1px solid #e3dcc6; }
+.p-reflex { background: #0d0f14; }
+.p-reflex::before { content: ""; position: absolute; left: 6%; top: 8%; width: 62%; height: 84%; background: #05060a; border: 1px solid #262a35; }
+.p-reflex::after { content: ""; position: absolute; left: 10%; top: 58%; width: 40%; height: 18%; background: repeating-linear-gradient(#5b6578 0 2px, transparent 2px 9px); opacity: .6; }
+.p-defect { background: radial-gradient(circle at 30% 30%, #c9ccd3, #8a8f99); }
+.p-defect::before { content: ""; position: absolute; left: 26%; top: 30%; width: 18%; height: 22%; border: 2px solid #e11d48; }
+.p-defect::after { content: ""; position: absolute; left: 58%; top: 52%; width: 12%; height: 16%; border: 2px solid #e11d48; }
+.p-tezkor { background: #14141f; }
+.p-tezkor::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: 18%; height: 50%; background: linear-gradient(to top right, transparent 49%, #22d3ee 50%, transparent 52%); }
+.p-tezkor::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 18%; height: 1px; background: #3b3b52; }
+.play { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); }
+.p-gpt .play, .p-defect .play { border-color: rgba(23,22,47,.45); }
+.cbody { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.ctop { display: flex; justify-content: space-between; gap: 8px; }
+.cname { font-size: 17px; font-weight: 600; }
+.status { font-size: 13px; color: var(--m); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--p); }
+.desc { color: var(--m); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { height: 26px; padding: 0 10px; border-radius: 999px; background: var(--chip); font-size: 13px; display: inline-flex; align-items: center; color: var(--k2); }
+.chip.t { background: var(--wash); color: var(--pi); font-weight: 600; }
+.stack { font-size: 13px; color: var(--k2); display: flex; gap: 12px; flex-wrap: wrap; }
+.stack span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c, #94a3b8); vertical-align: -1px; }
+.banner { background:
+  radial-gradient(circle at 70% 45%, rgba(58,214,230,.22), transparent 55%),
+  repeating-linear-gradient(90deg, rgba(31,85,102,.45) 0 1px, transparent 1px 44px),
+  repeating-linear-gradient(0deg, rgba(31,85,102,.45) 0 1px, transparent 1px 44px),
+  linear-gradient(120deg, #071a24, #0b2f3d); position: relative; overflow: hidden; }
+.banner b { position: absolute; right: 5%; top: 38%; color: #e8fbfd; font: 700 44px/1.1 "Golos Text", sans-serif; letter-spacing: .02em; text-align: right; }
+.banner b small { display: block; margin-top: 8px; font-size: 18px; letter-spacing: .2em; color: #7ff0f7; font-weight: 600; }
+.stat { display: grid; gap: 2px; }
+.stat strong { font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--m); }
+/* ---------- refinement additions ---------- */
+.stage[data-h="68"] { aspect-ratio: 1440 / 68; }
+.stage[data-h="68"] .frame { height: 68px; }
+.pg { display: grid; grid-template-columns: 320px 1fr; column-gap: 48px; row-gap: 16px; align-items: start; padding-top: 24px; }
+.f-back, .f-out { display: inline-flex; align-items: center; gap: 6px; height: 32px; width: max-content; color: var(--m); font-size: 15px; font-weight: 500; }
+.f-back::before, .f-out::before { content: ""; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.f-back { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m12%2019-7-7%207-7%22/%3E%3Cpath%20d%3D%22M19%2012H5%22/%3E%3C/svg%3E"); }
+.f-out { --ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2021H5a2%202%200%200%201-2-2V5a2%202%200%200%201%202-2h4%22/%3E%3Cpath%20d%3D%22m16%2017%205-5-5-5%22/%3E%3Cpath%20d%3D%22M21%2012H9%22/%3E%3C/svg%3E"); font-size: 13px; height: 40px; }
+.pg .sec { height: 32px; }
+.owner { display: flex; align-items: center; gap: 16px; padding-top: 14px; border-top: 1px solid var(--l); }
+.f-quiet { height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--l); background: var(--card); color: var(--k); font-size: 13px; font-weight: 600; display: flex; align-items: center; }
+.gap-slot { visibility: hidden; }
+.choice { display: grid; gap: 10px; }
+.choice h3 { margin: 0; }
+.choice .lbl { font-size: var(--fs-cap); color: var(--muted); }
+.ask { margin-top: 48px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 12px; padding: 20px 24px; }
+.ask ol { margin: 10px 0 0; padding-left: 20px; color: var(--ink-2); }
+.ask li + li { margin-top: 10px; }
+.changes { margin: 16px 0 0; display: grid; gap: 6px; padding-left: 20px; color: var(--ink-2); max-width: 880px; }
+</style>
+
+<div class="doc">
+  <h1>Profile page: direction A, refined</h1>
+  <p class="lede">Direction A (identity column on the left, projects on the right) with the two faults you named fixed, drawn at 1440 x 900. Two frames: your own profile, and the same page as a recruiter sees it, logged out.</p>
+  <ol class="changes">
+    <li><b>Back is back</b>, at the top of the left column, on the same line as "Projects 4". It is the same quiet text link the project page already uses, not a new style. It returns to the page you came from; opened fresh from a CV link it goes to the feed.</li>
+    <li><b>The header photo is gone on your own profile.</b> It was the account menu, but on this page its two jobs were empty: "go to my profile" points at the page you are on, and the big photo already says who you are. The one useful item, Log out, moves next to Edit profile as a smaller text action. On every other page the header photo and its menu stay as they are.</li>
+    <li><b>Both columns start on one line.</b> The photo ring and the project cards share a top edge, and Back shares a line with the Projects heading, so the page reads as one block instead of two loose columns.</li>
+  </ol>
+
+  <!-- ===================== owner ===================== -->
+  <article class="alt" id="owner">
+    <div class="alt__head"><h2>Your own profile</h2><span class="tag">logged in, owner</span></div>
+    <div class="stage" data-stage data-h="900"><div class="frame">
+      <div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-add" data-m="add-own">Add project</span></div></div>
+      <div class="f-main pg">
+        <span class="f-back" data-m="back">Back</span>
+        <div class="sec" data-m="sec">Projects <span>4</span></div>
+        <aside style="display:grid;gap:16px">
+          <div class="photo" data-m="photo" style="width:140px;height:140px;margin:6px"></div>
+          <div><div class="name" style="font-size:32px">Jasurbek Gopirjonov</div><div class="handle">@jasuriy</div></div>
+          <span class="open" style="width:max-content">Open to work</span>
+          <div class="headline">Computer Vision Engineer</div>
+          <p class="bio" style="font-size:15px">Computer Vision Engineer specializing in deep learning and generative AI. My work focuses mostly on computer vision, image understanding, image registration.</p>
+          <div class="facts" style="display:grid;gap:0"><span>Techsphere</span><span>Guro, South Korea</span><span><a>bek@techsphere.com</a></span><span><a>github.com/jasuriy</a></span><span>Joined Nov 2026</span></div>
+          <div class="owner"><span class="btnq">Edit profile</span><span class="f-out">Log out</span></div>
+        </aside>
+        <section class="cards" data-m="cards" style="grid-template-columns:repeat(3,1fr)">
+          <div class="card"><div class="poster p-defect"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Defect Lens</span><span class="status">Live</span></div><p class="desc">Finds scratches and dents on metal parts from one camera photo and marks each one for the inspector.</p><div class="chips"><span class="chip t">AI model</span><span class="chip">AI &amp; Machine Learning</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#00599c">C++</span><span style="--c:#ee4c2c">PyTorch</span></div></div></div>
+          <div class="card"><div class="poster p-gpt"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">GPT Researcher</span><span class="status">Prototype</span></div><p class="desc">An AI agent that researches any topic on the web and writes a detailed report with cited sources.</p><div class="chips"><span class="chip t">AI model</span><span class="chip">AI &amp; Machine Learning</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#f7df1e">JavaScript</span><span style="--c:#009688">FastAPI</span></div></div></div>
+          <div class="card"><div class="poster p-reflex"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Reflex</span><span class="status">Beta</span></div><p class="desc">A framework for building full-stack web apps in pure Python, from the interface to the database.</p><div class="chips"><span class="chip t">Website</span><span class="chip">Web Development</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#009688">FastAPI</span><span style="--c:#61dafb">React</span></div></div></div>
+          <div class="card"><div class="poster p-tezkor"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Tezkor</span><span class="status">Live</span></div><p class="desc">A link shortener API in Go that answers in a few milliseconds and counts the clicks on every link.</p></div></div>
+        </section>
+      </div>
+    </div></div>
+  </article>
+
+  <!-- ===================== recruiter ===================== -->
+  <article class="alt" id="visitor">
+    <div class="alt__head"><h2>What a recruiter sees</h2><span class="tag">logged out, visitor</span></div>
+    <p class="refs">Same page, no owner actions: no Edit profile, no Log out, and the header keeps Log in and Sign up. This is the page a CV link opens, so it matters most; the refinement adds only Back here.</p>
+    <div class="stage" data-stage data-h="900"><div class="frame">
+      <div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-quiet">Log in</span><span class="f-add" style="padding:0 16px">Sign up</span></div></div>
+      <div class="f-main pg">
+        <span class="f-back">Back</span>
+        <div class="sec">Projects <span>4</span></div>
+        <aside style="display:grid;gap:16px">
+          <div class="photo" style="width:140px;height:140px;margin:6px"></div>
+          <div><div class="name" style="font-size:32px">Jasurbek Gopirjonov</div><div class="handle">@jasuriy</div></div>
+          <span class="open" style="width:max-content">Open to work</span>
+          <div class="headline">Computer Vision Engineer</div>
+          <p class="bio" style="font-size:15px">Computer Vision Engineer specializing in deep learning and generative AI. My work focuses mostly on computer vision, image understanding, image registration.</p>
+          <div class="facts" style="display:grid;gap:0"><span>Techsphere</span><span>Guro, South Korea</span><span><a>bek@techsphere.com</a></span><span><a>github.com/jasuriy</a></span><span>Joined Nov 2026</span></div>
+        </aside>
+        <section class="cards" style="grid-template-columns:repeat(3,1fr)">
+          <div class="card"><div class="poster p-defect"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Defect Lens</span><span class="status">Live</span></div><p class="desc">Finds scratches and dents on metal parts from one camera photo and marks each one for the inspector.</p><div class="chips"><span class="chip t">AI model</span><span class="chip">AI &amp; Machine Learning</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#00599c">C++</span><span style="--c:#ee4c2c">PyTorch</span></div></div></div>
+          <div class="card"><div class="poster p-gpt"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">GPT Researcher</span><span class="status">Prototype</span></div><p class="desc">An AI agent that researches any topic on the web and writes a detailed report with cited sources.</p><div class="chips"><span class="chip t">AI model</span><span class="chip">AI &amp; Machine Learning</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#f7df1e">JavaScript</span><span style="--c:#009688">FastAPI</span></div></div></div>
+          <div class="card"><div class="poster p-reflex"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Reflex</span><span class="status">Beta</span></div><p class="desc">A framework for building full-stack web apps in pure Python, from the interface to the database.</p><div class="chips"><span class="chip t">Website</span><span class="chip">Web Development</span></div><div class="stack"><span style="--c:#3776ab">Python</span><span style="--c:#009688">FastAPI</span><span style="--c:#61dafb">React</span></div></div></div>
+          <div class="card"><div class="poster p-tezkor"><i class="play"></i></div><div class="cbody"><div class="ctop"><span class="cname">Tezkor</span><span class="status">Live</span></div><p class="desc">A link shortener API in Go that answers in a few milliseconds and counts the clicks on every link.</p></div></div>
+        </section>
+      </div>
+    </div></div>
+  </article>
+
+  <!-- ===================== header choice ===================== -->
+  <article class="alt" id="header">
+    <div class="alt__head"><h2>Your choice: where Add project sits</h2><span class="tag">decision</span></div>
+    <p class="refs">Removing the photo on one page means the header differs between pages. There are two ways to handle the space it leaves. Each pair shows the real header at true scale: the feed first, then your profile.</p>
+    <div class="choice">
+      <h3>Option 1. Add project stays in place; the photo's spot is left empty</h3>
+      <span class="lbl">Feed</span>
+      <div class="stage" data-stage data-h="68"><div class="frame"><div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-add" data-m="add-feed">Add project</span><span class="f-me"></span></div></div></div></div>
+      <span class="lbl">Your profile</span>
+      <div class="stage" data-stage data-h="68"><div class="frame"><div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-add" data-m="add-opt1">Add project</span><span class="f-me gap-slot"></span></div></div></div></div>
+    </div>
+    <div class="choice" style="margin-top:28px">
+      <h3>Option 2. Add project moves to the right edge (drawn in the frames above)</h3>
+      <span class="lbl">Feed</span>
+      <div class="stage" data-stage data-h="68"><div class="frame"><div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-add">Add project</span><span class="f-me"></span></div></div></div></div>
+      <span class="lbl">Your profile</span>
+      <div class="stage" data-stage data-h="68"><div class="frame"><div class="f-head"><div class="f-logo"><i></i>Prostagram</div><div class="f-search">Search projects or technologies</div><div class="f-acct"><span class="f-add" data-m="add-opt2">Add project</span></div></div></div></div>
+    </div>
+    <p style="margin-top:16px" data-out="shift"><b>My pick: option 2.</b> An empty space at the right end of the header looks like something failed to load, and you would see it on every visit to your profile. In option 2 the button moves 52px to the right (measured: its left edge is at x 1218 on the feed and x 1270 on your profile), and the move happens only while a new page loads, so I expect it to be hard to notice; I will confirm that by clicking from the feed to your profile in the build. The rule I would keep either way: the button has the same size, colour and label on every page.</p>
+  </article>
+
+  <div class="crit" style="margin-top:40px">
+    <section><h3>What works now</h3><ul>
+      <li>No duplicate photo on your own profile; every element on the first screen has a job.</li>
+      <li>Back sits where the eye starts (top left) and looks like Back on the project page, so it is learned once.</li>
+      <li>The person and three full project cards fit the first screen at 1440 x 900; a recruiter sees work without scrolling.</li>
+    </ul></section>
+    <section><h3>Costs and risks</h3><ul>
+      <li>The header is no longer identical on every page (see the choice above).</li>
+      <li>Log out has two homes: next to Edit profile on your own profile, in the photo menu everywhere else. Each page still has exactly one.</li>
+      <li>The 320px column wraps long names (32px type); a long bio pushes the facts down.</li>
+    </ul></section>
+    <section><h3>Still open (not done here)</h3><ul>
+      <li>A designed state for 0 projects and for 1 project (one card alone in a three-column grid looks lost).</li>
+      <li>Phone layout: desktop only, as asked.</li>
+      <li>The project cards are the feed cards unchanged; their two-chip line is a separate topic.</li>
+    </ul></section>
+  </div>
+
+  <section class="ask">
+    <h2>Two questions before I build it</h2>
+    <ol>
+      <li><b>Add project:</b> option 1 (stays in place, empty spot) or option 2 (moves to the right edge; my pick)?</li>
+      <li><b>Banner:</b> this layout has no banner, but banner upload is live in Edit profile and you chose 4:1. Either (a) drop the banner and remove the upload, or (b) keep it somewhere on this page. Without a decision, the upload would save a picture nobody sees.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+// Scale each true-size frame to the width of its stage (data-h is the frame's true height).
+(function () {
+  const fit = (stage) => {
+    const h = Number(stage.dataset.h || 900);
+    const s = stage.clientWidth / 1440;
+    stage.style.setProperty('--s', s);
+    stage.style.height = Math.round(h * s) + 'px';
+  };
+  const stages = document.querySelectorAll('[data-stage]');
+  stages.forEach(fit);
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver((es) => es.forEach((e) => fit(e.target))); stages.forEach((s) => ro.observe(s)); }
+  else window.addEventListener('resize', () => stages.forEach(fit));
+})();
+</script>

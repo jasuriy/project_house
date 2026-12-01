@@ -4,28 +4,16 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Popover } from "@/components/ui/popover";
-import { api } from "@/lib/api";
 import { Avatar } from "./avatar";
+import { useLogOut } from "./log-out";
 
 /**
  * The avatar in the header and its menu: who is logged in, then Log out. The menu is the shared
  * Popover (Escape and a click outside close it; focus returns to the avatar).
  */
 export function AccountMenu({ name, username, avatarUrl }: { name: string; username: string; avatarUrl: string | null }) {
-  const [leaving, setLeaving] = useState(false);
+  const { leaving, logOut } = useLogOut();
   const [open, setOpen] = useState(false);
-
-  const logOut = async () => {
-    if (leaving) return;
-    setLeaving(true);
-    try {
-      await api.logOut();
-    } catch {
-      // Not logged out (no answer): the reload below shows that truthfully.
-    }
-    // A full load: the header is drawn on the server and must show the real state.
-    window.location.reload();
-  };
 
   return (
     <Popover

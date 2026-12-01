@@ -65,23 +65,17 @@ function readingEntryBefore(nav: NavigationLike): string | null {
   return path !== null && isReadingPage(path) ? entries[index].key : null;
 }
 
-// How Back looks. "page": a text link in its own row above the content. "cover": a white pill on
-// the profile cover's top-left corner (the parent card is `relative`), legible on any banner, with
-// its own white and indigo focus ring. "cover-plain": the same pill on a card with no banner, solid
-// white with a hairline ring. Both pills are not shown on a phone (they would cover the photo; the
-// browser's own back and the logo do the job). The tap area is 44px: the 36px pill plus an invisible
-// `after` frame. focus-visible:outline-solid is needed: outline-none sets the outline style variable
-// to none, which focus-visible:outline-2 alone would reuse, leaving no ring.
-const pill =
-  "absolute left-[16px] top-[16px] z-10 flex h-[36px] w-fit items-center gap-[6px] rounded-full pl-[10px] pr-[14px] text-body font-medium text-ink outline-none transition-colors " +
-  "after:absolute after:inset-[-4px] after:content-[''] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-solid focus-visible:outline-white " +
-  "focus-visible:shadow-[0_0_0_4px_var(--color-primary)] max-sm:hidden";
+// How Back looks: a muted text link, 32px tall (44px to touch on a phone). "page": in its own row
+// above the content (the margins tuck it to the content below). "row": the same link inside a row
+// that sets the spacing, beside the profile's "Projects" heading, so the two share a line.
+// focus-visible:outline-solid is needed: outline-none sets the outline style variable to none, which
+// focus-visible:outline-2 alone would reuse, leaving no ring.
+const link =
+  "tap relative flex h-[32px] w-fit items-center gap-[6px] rounded-[8px] text-body font-medium text-muted outline-none transition-colors hover:text-ink " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 const BACK_LOOK = {
-  page:
-    "tap relative mb-[calc(var(--gs)-4px)] -mt-[4px] flex h-[32px] w-fit items-center gap-[6px] rounded-[8px] text-body font-medium text-muted outline-none transition-colors hover:text-ink " +
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary",
-  cover: `${pill} bg-white/92 shadow-[0_1px_2px_rgb(23_22_47/0.12),0_0_0_1px_rgb(23_22_47/0.06)] backdrop-blur-[6px] hover:bg-white`,
-  "cover-plain": `${pill} bg-card shadow-[0_0_0_1px_var(--color-line)]`,
+  page: `${link} mb-[calc(var(--gs)-4px)] -mt-[4px]`,
+  row: link,
 } as const;
 
 /**

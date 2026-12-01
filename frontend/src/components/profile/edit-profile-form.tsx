@@ -10,7 +10,6 @@ import { Field, TextAreaField, TextField } from "@/components/ui/form";
 import { ApiError, type Catalog, type Me, type ProfileEdit, api } from "@/lib/api";
 import { UploadRefusedError, putWithProgress } from "@/lib/upload";
 import {
-  BannerField,
   IMAGE_IDS,
   IMAGE_KIND,
   type ImageId,
@@ -22,7 +21,7 @@ import {
 } from "./profile-images";
 
 // The Edit profile form (author details Parts B, C and D, design: docs/design/profile-details/edit.html).
-// Four cards: row 1 "Photo and banner" | "About you", row 2 "Name and username" | "Details".
+// Four cards: row 1 "Photo" | "About you", row 2 "Name and username" | "Details".
 // - Changes wait for Save; there is no Cancel and no warning when leaving (Back is the way out).
 // - Name and Username are checked here when Save is pressed (Username with the catalog's rules and
 //   the sign-up page's messages); every other answer comes from the server (one message per field,
@@ -31,11 +30,11 @@ import {
 //   "taken" for is remembered, so it keeps showing as taken until it is edited.
 // - Save sends the whole form (the username only when it was changed). On success the page goes to the profile at the username the server
 //   returned, with router.replace, so Back does not return to a form holding the old values.
-// - Photo and banner: a picked file is checked, then drawn again in the browser (that drops its
-//   metadata) and shown from memory. Save waits for a file still being drawn, uploads the new files
-//   to R2 (the button already says "Saving..." and the image buttons are off), then sends their
-//   temporary keys with the form, or photo_remove / banner_remove; an unchanged image sends nothing.
-//   A file dropped anywhere but on the empty banner frame is ignored (the browser would open it). A key stays in state, so a save refused for another reason
+// - Photo: a picked file is checked, then drawn again in the browser (that drops its metadata) and
+//   shown from memory. Save waits for a file still being drawn, uploads the new file to R2 (the
+//   button already says "Saving..." and the image buttons are off), then sends its temporary key
+//   with the form, or photo_remove; an unchanged photo sends nothing. A file dropped on the page is
+//   ignored (the browser would open it). A key stays in state, so a save refused for another reason
 //   (a taken username) sends it again without uploading again; a key the server says is missing is
 //   dropped, so the next Save uploads the file again.
 
@@ -128,12 +127,12 @@ export function EditProfileForm({
   // A pick being prepared (checked and drawn again): Save waits for it. The number says which pick
   // of an image is the latest, so an older one finishing late, or one a Remove came after, is dropped.
   const preparing = useRef<Partial<Record<ImageId, Promise<boolean>>>>({});
-  const latestPick = useRef<Record<ImageId, number>>({ photo: 0, banner: 0 });
+  const latestPick = useRef<Record<ImageId, number>>({ photo: 0 });
   const [taken, setTaken] = useState<string | null>(null); // the name the server last said was taken
   const pattern = new RegExp(rules.pattern);
-  const images = { photo: useImageChange(me.avatar_url), banner: useImageChange(me.banner_url) };
+  const images = { photo: useImageChange(me.avatar_url) };
   const [imageNote, setImageNote] = useState<Partial<Record<ImageId, ImageNote | null>>>({});
-  const accept = imageRules.avatar.content_types.join(","); // the banner takes the same types
+  const accept = imageRules.avatar.content_types.join(",");
 
   const checkName = (name: string) => (name.trim() ? null : "Enter your name.");
   // The sign-up page's messages for a username.
@@ -157,7 +156,7 @@ export function EditProfileForm({
     }
   };
 
-  // A file dropped beside the banner frame would open in this tab and lose every unsaved edit.
+  // A file dropped on the page would open in this tab and lose every unsaved edit.
   useEffect(() => {
     const ignoreFiles = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
@@ -238,10 +237,9 @@ export function EditProfileForm({
       document.getElementById(refused)?.focus();
       return;
     }
-    let photo: Awaited<ReturnType<typeof sendImage>>, banner: typeof photo;
+    let photo: Awaited<ReturnType<typeof sendImage>>;
     try {
       photo = await sendImage("photo");
-      banner = await sendImage("banner");
     } catch (error) {
       sending.current = false;
       setPending(false);
@@ -262,8 +260,6 @@ export function EditProfileForm({
         ...toProfile(values, me.username),
         photo_upload: photo.upload,
         photo_remove: photo.remove,
-        banner_upload: banner.upload,
-        banner_remove: banner.remove,
       });
       // After a rename the old address is behind us in history and only forwards here: Back skips it.
       if (saved.username !== me.username) rememberRename(`/u/${me.username}`, `/u/${saved.username}`);
@@ -288,7 +284,7 @@ export function EditProfileForm({
       if (error instanceof ApiError && error.code === "upload_missing") {
         // "photo_upload: the image is missing ...": the key is no good. Drop it, so the next Save uploads the file again.
         const field = error.message.split(": ")[0];
-        const id = field === "photo_upload" ? "photo" : field === "banner_upload" ? "banner" : null;
+        const id = field === "photo_upload" ? "photo" : null;
         if (id) {
           images[id].setKey(null);
           flushSync(() => setImageNote({ [id]: { text: IMAGE_MISSING, announce: false } }));
@@ -321,7 +317,7 @@ export function EditProfileForm({
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
       <div className="mt-[24px] grid grid-cols-1 items-start gap-gc max-sm:mt-[20px] max-sm:gap-gs min-[68.75rem]:grid-cols-2">
-        <Section id="images-title" title="Photo and banner">
+        <Section id="images-title" title="Photo">
           <PhotoField
             name={me.display_name}
             src={images.photo.src}
@@ -330,14 +326,6 @@ export function EditProfileForm({
             message={imageNote.photo ?? null}
             onFile={pick("photo")}
             onRemove={removeImage("photo")}
-          />
-          <BannerField
-            src={images.banner.src}
-            accept={accept}
-            disabled={pending}
-            message={imageNote.banner ?? null}
-            onFile={pick("banner")}
-            onRemove={removeImage("banner")}
           />
         </Section>
 
@@ -404,7 +392,7 @@ export function EditProfileForm({
                 Open to work
               </label>
               <p id="open-hint" className="text-cap text-muted">
-                Shows an &quot;Open to work&quot; badge next to your name.
+                Shows an &quot;Open to work&quot; badge under your name.
               </p>
             </div>
           </div>

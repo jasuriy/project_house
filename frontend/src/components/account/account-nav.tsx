@@ -12,9 +12,11 @@ const quietButton =
  * The right end of the header (accounts step 2): Log in and Sign up for a visitor; Add project and
  * the account menu for a logged-in person. Reads the request, so callers put it inside <Suspense>;
  * nothing is drawn while it waits, and nothing when the API could not say who it is (a logged-in
- * person must never be shown "Log in"). `showAdd={false}` leaves out Add project (the admin page).
+ * person must never be shown "Log in"). `showAdd={false}` leaves out Add project (the admin page);
+ * `showMenu={false}` leaves out the account menu (your own profile: its photo repeats the page's and
+ * its Log out sits beside Edit profile there), so Add project moves to the right edge.
  */
-export async function AccountNav({ showAdd = true }: { showAdd?: boolean } = {}) {
+export async function AccountNav({ showAdd = true, showMenu = true }: { showAdd?: boolean; showMenu?: boolean } = {}) {
   const account = await getAccount();
   if (account.state === "unknown") return null;
   return (
@@ -37,7 +39,7 @@ export async function AccountNav({ showAdd = true }: { showAdd?: boolean } = {})
               <span className="max-sm:sr-only">Add project</span>
             </Link>
           )}
-          <AccountMenu name={account.me.display_name} username={account.me.username} avatarUrl={account.me.avatar_url} />
+          {showMenu && <AccountMenu name={account.me.display_name} username={account.me.username} avatarUrl={account.me.avatar_url} />}
         </>
       )}
     </nav>
