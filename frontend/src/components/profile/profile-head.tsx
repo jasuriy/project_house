@@ -39,16 +39,18 @@ export function ProfileHead({
       {/* Below desk the photo sits beside the name (72px, 96px on tablets), so the projects start
           sooner; from desk it is above it (140px, 152px on wide). The ring is 3px of the page colour,
           then the halo out to 6px; the 6px margin keeps the ring's outer edge on the column's edges, so
-          it lines up with Back and with the card tops. */}
-      <div className="flex w-full min-w-0 items-center gap-[16px] desk:flex-col desk:items-start">
+          it lines up with Back and with the card tops. A name whose longest word does not fit beside
+          the photo drops under it (flex-wrap; break-word keeps the word's full width as its minimum),
+          instead of breaking mid-word. */}
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-[16px] desk:flex-col desk:items-start">
         <Avatar
           name={user.display_name}
           src={user.avatar_url}
           size="cover"
           className="m-[6px] shrink-0 [--av:72px] shadow-[0_0_0_3px_var(--color-page),0_0_0_6px_#cfcbf6] sm:[--av:96px] desk:[--av:140px] wide:[--av:152px]"
         />
-        <div className="min-w-0 max-w-full">
-          <h1 id="profile-name" className="text-name font-bold tracking-[-0.02em] hyphens-auto [overflow-wrap:anywhere] [text-wrap:balance]">
+        <div className="max-w-full">
+          <h1 id="profile-name" className="text-name font-bold tracking-[-0.02em] hyphens-auto [overflow-wrap:break-word] [text-wrap:balance]">
             {user.display_name}
           </h1>
           <p className="mt-[4px] text-h leading-[1.5] text-muted [overflow-wrap:anywhere]">@{user.username}</p>

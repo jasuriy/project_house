@@ -56,16 +56,21 @@ Design reference: `docs/design/profile-details/profile-sidebar.html` (copy of th
     beside the name and @username (72px phone, 96px from 640px; 140/152px from desk as before), and
     the details are a wrapping row (24px apart) instead of a list. On phones every detail is a 44px
     row, so the row has one even pitch and links are full tap targets. The owner's hairline spans the
-    column below desk (360px from desk). Measured at 390: first card y 820 for jasurbek's own profile
-    (was 833), y 412 for a short profile; 768: two card columns, first card y 630.
+    column below desk (360px from desk). A name whose longest word does not fit beside the photo
+    drops under it (flex-wrap, `overflow-wrap: break-word`), so it wraps at word boundaries instead
+    of mid-word. Measured at 390 (test data): first card y 748 on jasurbek's profile seen by a
+    visitor (the card's top shows at the bottom of an 844px screen), y 820 on his own view, y 412 on
+    a short profile; 768: two card columns, first card y 630. The even 44px detail rows cost about
+    24px of that.
 
 ## Not changed (DEFERRED)
 
 - Backend: the banner API fields, the `banner_key` column and the banner upload kind stay. A banner
   already saved stays in R2, unseen. Removing them is its own task (migration + R2 cleanup).
 - `docs/design/profile-details/edit.html` still draws the banner field.
-- Tablet (640-1099) links stay 32px tall (44px only below 640). An 18-letter single-word name
-  breaks mid-word, beside the photo on phones too. "Log in" wraps at 768.
+- Tablet (640-1099) links stay 32px tall (44px only below 640). An 18-letter word in a name still
+  breaks mid-word in the 320px desk column (not below desk). "Log in" wraps at 768. The phone header
+  button is 40x40 (all pages).
 - Sticky identity column; designed 1-project state; long-name and long-bio behaviour beyond wrapping.
 
 ## Verification
