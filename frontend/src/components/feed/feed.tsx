@@ -1,4 +1,4 @@
-import { Bookmark, ChevronDown, CirclePlay, Heart, Plus, Search } from "lucide-react";
+import { Bookmark, ChevronDown, CirclePlay, Heart, LayoutGrid, List, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
@@ -15,7 +15,17 @@ import { StackLine } from "./stack-line";
 // be shared and works without any script: tabs are links, More is a details list, search a GET form.
 
 /** Logo, the search in the middle (a GET form that keeps the chosen category), the account group. */
-export function FeedHeader({ category = "", q = "", account }: { category?: string; q?: string; account?: ReactNode }) {
+export function FeedHeader({
+  category = "",
+  q = "",
+  view = "grid",
+  account,
+}: {
+  category?: string;
+  q?: string;
+  view?: FeedView;
+  account?: ReactNode;
+}) {
   return (
     <>
     <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
@@ -29,6 +39,7 @@ export function FeedHeader({ category = "", q = "", account }: { category?: stri
         </Link>
         <form role="search" action="/" className="relative w-full max-sm:col-span-2 max-sm:row-start-2">
           {category && <input type="hidden" name="category" value={category} />}
+          {view === "list" && <input type="hidden" name="view" value="list" />}
           <label htmlFor="q" className="sr-only">
             Search projects
           </label>
@@ -52,15 +63,29 @@ export function FeedHeader({ category = "", q = "", account }: { category?: stri
   );
 }
 
-// The categories that fit one row stay in it; the rest wait under "More".
-const IN_ROW = 8;
+/** Grid (the default, no `view` in the address) or List (`?view=list`). */
+export type FeedView = "grid" | "list";
 
-/** Category tabs in one row: plain text, the chosen one on a soft background; the rest under "More". */
-export function FeedToolbar({ catalog, category, q }: { catalog: Catalog; category: string; q: string }) {
-  const href = (next: string) => {
+// The categories that fit one row beside the Grid / List switch stay in it; the rest wait under
+// "More" (Bek, 2026-12-01: option b). From 1100px 4 fit, from 1440px 7 (measured). The tabs from
+// IN_ROW to IN_ROW_WIDE sit in the row only from 1440px, and in More only below it.
+const IN_ROW = 4;
+const IN_ROW_WIDE = 7;
+// Tailwind classes for the two steps (class names must be written out in full to be generated).
+const ROW_FROM_1440 = "desk:max-[90rem]:hidden"; // in the row: hidden between 1100 and 1439px
+const MORE_BELOW_1440 = "min-[90rem]:hidden"; // in More: hidden from 1440px
+const rowOnlyWide = (i: number) => i >= IN_ROW && i < IN_ROW_WIDE;
+
+/**
+ * Category tabs in one row: plain text, the chosen one on a soft background; the rest under "More".
+ * At the right end, the Grid / List switch. Every link keeps the other two choices.
+ */
+export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; category: string; q: string; view: FeedView }) {
+  const href = (next: string, nextView: FeedView = view) => {
     const query = new URLSearchParams();
     if (next) query.set("category", next);
     if (q) query.set("q", q);
+    if (nextView === "list") query.set("view", "list");
     return query.size ? `/?${query}` : "/";
   };
   const tab = (active: boolean) =>
@@ -68,11 +93,20 @@ export function FeedToolbar({ catalog, category, q }: { catalog: Catalog; catego
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
     (active ? "bg-ink/[0.06] font-semibold text-ink" : "font-medium text-muted hover:text-ink");
   const more = catalog.categories.slice(IN_ROW);
-  const chosenInMore = more.find((c) => c.id === category);
+  const chosenIndex = catalog.categories.findIndex((c) => c.id === category);
+  // Chosen and under More at every desk width; or under More only below 1440 (in the row above it).
+  const chosenFar = chosenIndex >= IN_ROW_WIDE ? catalog.categories[chosenIndex] : undefined;
+  const chosenMid = rowOnlyWide(chosenIndex) ? catalog.categories[chosenIndex] : undefined;
+  const summaryLook = chosenFar
+    ? tab(true)
+    : chosenMid
+      ? `${tab(false)} max-[90rem]:bg-ink/[0.06] max-[90rem]:font-semibold max-[90rem]:text-ink`
+      : tab(false);
   return (
     <div className="flex items-center justify-between gap-[24px] border-b border-line pb-[12px] max-desk:pb-[8px]">
-      {/* Desktop: one row, the rest under More. Narrower screens: every category in a row that scrolls sideways. */}
-      <nav aria-label="Categories" className="min-w-0 overflow-x-auto [scrollbar-width:none] max-desk:-mx-[16px] max-desk:px-[16px] sm:max-desk:-mx-[48px] sm:max-desk:px-[48px] desk:overflow-visible">
+      {/* Desktop: one row, the rest under More. Narrower screens: every category in a row that scrolls
+          sideways, bleeding to the screen's left edge only: on the right it stops at the view switch. */}
+      <nav aria-label="Categories" className="min-w-0 overflow-x-auto [scrollbar-width:none] max-desk:-ml-[16px] max-desk:pl-[16px] sm:max-desk:-ml-[48px] sm:max-desk:pl-[48px] desk:overflow-visible">
         <ul className="flex items-center gap-[4px]">
           <li>
             <Link href={href("")} aria-current={category ? undefined : "page"} className={tab(!category)}>
@@ -80,7 +114,7 @@ export function FeedToolbar({ catalog, category, q }: { catalog: Catalog; catego
             </Link>
           </li>
           {catalog.categories.map((c, i) => (
-            <li key={c.id} className={i >= IN_ROW ? "desk:hidden" : undefined}>
+            <li key={c.id} className={i >= IN_ROW_WIDE ? "desk:hidden" : rowOnlyWide(i) ? ROW_FROM_1440 : undefined}>
               <Link href={href(c.id)} aria-current={category === c.id ? "page" : undefined} className={tab(category === c.id)}>
                 {c.label}
               </Link>
@@ -91,13 +125,22 @@ export function FeedToolbar({ catalog, category, q }: { catalog: Catalog; catego
               {/* A disclosure that needs no script: the list opens under the button. The key makes a
                   new choice render it again, closed (React would otherwise keep it open). */}
               <details key={category} className="group">
-                <summary className={`${tab(!!chosenInMore)} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-                  {chosenInMore?.label ?? "More"}
+                <summary className={`${summaryLook} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                  {chosenFar ? (
+                    chosenFar.label
+                  ) : chosenMid ? (
+                    <>
+                      <span className={MORE_BELOW_1440}>{chosenMid.label}</span>
+                      <span className="hidden min-[90rem]:inline">More</span>
+                    </>
+                  ) : (
+                    "More"
+                  )}
                   <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className="transition-transform group-open:rotate-180" />
                 </summary>
                 <ul className="absolute left-0 top-[calc(100%+8px)] z-30 w-[220px] rounded-[12px] border border-line bg-card p-[6px] shadow-[0_12px_32px_-12px_rgba(23,22,47,0.28)]">
-                  {more.map((c) => (
-                    <li key={c.id}>
+                  {more.map((c, j) => (
+                    <li key={c.id} className={rowOnlyWide(IN_ROW + j) ? MORE_BELOW_1440 : undefined}>
                       <Link
                         href={href(c.id)}
                         aria-current={category === c.id ? "page" : undefined}
@@ -115,7 +158,29 @@ export function FeedToolbar({ catalog, category, q }: { catalog: Catalog; catego
           )}
         </ul>
       </nav>
+      <ViewSwitch grid={href(category, "grid")} list={href(category, "list")} view={view} />
     </div>
+  );
+}
+
+/** Two links in one frame, the current view on a soft background (the tabs' look), 36px like the tabs. */
+function ViewSwitch({ grid, list, view }: { grid: string; list: string; view: FeedView }) {
+  const option = (active: boolean) =>
+    "tap relative inline-flex h-[28px] items-center gap-[6px] rounded-[7px] px-[10px] text-[14px] max-sm:h-[36px] max-sm:px-[12px] outline-none transition-colors " +
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary " +
+    (active ? "bg-ink/[0.06] font-semibold text-ink" : "font-medium text-muted hover:text-ink");
+  return (
+    <nav aria-label="View" className="flex h-[36px] shrink-0 max-sm:h-[44px] items-center gap-[2px] rounded-[10px] border border-line bg-card p-[3px]">
+      {/* Phones: the icons only (the words stay for screen readers), so the tabs keep their room. */}
+      <Link href={grid} aria-current={view === "grid" ? "page" : undefined} className={option(view === "grid")}>
+        <LayoutGrid size={15} strokeWidth={2} aria-hidden="true" />
+        <span className="max-sm:sr-only">Grid</span>
+      </Link>
+      <Link href={list} aria-current={view === "list" ? "page" : undefined} className={option(view === "list")}>
+        <List size={15} strokeWidth={2} aria-hidden="true" />
+        <span className="max-sm:sr-only">List</span>
+      </Link>
+    </nav>
   );
 }
 
@@ -207,7 +272,7 @@ export function ProjectCardView({
  * Like and Save. They only show for now (Bek, 2026-11-25): pressing them changes nothing until accounts
  * exist. Thin outline icons, like the rest of the page; 36px targets, 44px on a phone.
  */
-function CardActions({ name }: { name: string }) {
+export function CardActions({ name }: { name: string }) {
   const button =
     "tap relative inline-flex h-[36px] w-[36px] items-center justify-center rounded-full text-muted outline-none transition-colors " +
     "hover:bg-page hover:text-ink focus-visible:outline-2 focus-visible:outline-primary";
