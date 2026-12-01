@@ -96,7 +96,7 @@ async function ProfileView({
             {projects.length === 0 ? (
               <ProfileEmpty isOwner={isOwner} />
             ) : (
-              <ul className={cardGrid}>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc">
                 {projects.map((project) => (
                   <ProjectCardView key={project.slug} project={project} catalog={catalog} heading="h3" footer="date" />
                 ))}
@@ -109,57 +109,46 @@ async function ProfileView({
   );
 }
 
-/** The cards' columns: the empty state's tile takes the first one, so it is a card's width. */
-const cardGrid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc";
-
 /**
- * No projects yet: one dashed tile in the first card slot (the dashed frame the upload page uses for
- * "nothing here yet"), so it reads as an empty slot, not a broken box. The name is not repeated: it is
- * beside the tile. The owner's tile is the way to add one, worded for a first project (the header's
- * Add project is the same action, so the tile is not a second "Add project" button); a visitor's says
- * there is nothing yet and offers all projects. The icon is the cards' own "no poster" mark.
+ * No projects yet: a dashed box across the whole projects column (the dashed frame the upload page
+ * uses for "nothing here yet"). The name is not repeated: it is beside the box. The owner's box is
+ * the way to add one, worded for a first project (the header's Add project is the same action, so
+ * the box is not a second "Add project" button); a visitor's says there is nothing yet and offers
+ * all projects. The icon is the cards' own "no poster" mark.
  */
 function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
-  const tile = "flex flex-col items-center rounded-[16px] border-2 border-dashed px-[24px] pb-[24px] text-center";
-  const mark = "inline-flex size-[56px] items-center justify-center rounded-full bg-badge text-primary";
+  const box = "flex w-full flex-col items-center rounded-[16px] border-2 border-dashed px-[24px] py-[56px] text-center";
+  const mark = "mb-[16px] inline-flex size-[56px] items-center justify-center rounded-full bg-badge text-primary";
   if (isOwner) {
     return (
-      <div className={cardGrid}>
-        <Link
-          href="/new"
-          className={`${tile} border-[#c9c5f5] bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
-          aria-labelledby="empty-title"
-          aria-describedby="empty-text"
-        >
-          <span className="flex aspect-video w-full items-center justify-center">
-            <span aria-hidden="true" className={mark}>
-              <Plus size={26} strokeWidth={2} />
-            </span>
-          </span>
-          <span id="empty-title" className="text-h font-semibold text-ink">Add your first project</span>
-          <span id="empty-text" className="mt-[4px] max-w-[320px] text-body text-muted">
-            A demo video, the story and the stack on one page. It shows here and in the feed.
-          </span>
-        </Link>
-      </div>
+      <Link
+        href="/new"
+        className={`${box} border-[#c9c5f5] bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+        aria-labelledby="empty-title"
+        aria-describedby="empty-text"
+      >
+        <span aria-hidden="true" className={mark}>
+          <Plus size={26} strokeWidth={2} />
+        </span>
+        <span id="empty-title" className="text-h font-semibold text-ink">Add your first project</span>
+        <span id="empty-text" className="mt-[4px] max-w-[420px] text-body text-balance text-muted">
+          A demo video, the story and the stack on one page. It shows here and in the feed.
+        </span>
+      </Link>
     );
   }
   return (
-    <div className={cardGrid}>
-      <div className={`${tile} border-[#d3d1e0]`}>
-        <span className="flex aspect-video w-full items-center justify-center">
-          <span aria-hidden="true" className={mark}>
-            <CirclePlay size={26} strokeWidth={2} />
-          </span>
-        </span>
-        <p className="text-h font-semibold">No projects yet</p>
-        <Link
-          href="/"
-          className="-mb-[10px] -mt-[6px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
-        >
-          See all projects
-        </Link>
-      </div>
+    <div className={`${box} border-[#d3d1e0]`}>
+      <span aria-hidden="true" className={mark}>
+        <CirclePlay size={26} strokeWidth={2} />
+      </span>
+      <p className="text-h font-semibold">No projects yet</p>
+      <Link
+        href="/"
+        className="-mb-[10px] -mt-[6px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+      >
+        See all projects
+      </Link>
     </div>
   );
 }
