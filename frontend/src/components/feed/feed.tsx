@@ -30,7 +30,9 @@ export function FeedHeader({
 }) {
   return (
     <>
-    <header className="bg-band">
+    {/* One band box for both rows: two boxes meeting at a fractional y leave a light seam. */}
+    <div className="bg-band">
+    <header>
       <div className="mx-auto grid min-h-[68px] max-w-[1920px] grid-cols-[1fr_minmax(0,560px)_1fr] items-center gap-[24px] px-[16px] sm:px-[48px] max-sm:grid-cols-[1fr_auto] max-sm:gap-y-[12px] max-sm:py-[12px]">
         <Link
           href="/"
@@ -61,6 +63,7 @@ export function FeedHeader({
       </div>
     </header>
     {toolbar}
+    </div>
     <ExistingAccountNotice />
     </>
   );
@@ -106,7 +109,6 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
       ? `${tab(false)} max-[90rem]:bg-mist max-[90rem]:font-semibold max-[90rem]:text-primary-ink max-[90rem]:hover:text-primary-ink`
       : tab(false);
   return (
-    <div className="bg-band">
     <div className="mx-auto max-w-[1920px] px-[16px] pt-[16px] sm:px-[48px]">
     <div className="flex items-center justify-between gap-[24px] border-b border-transparent pb-[12px] max-desk:pb-[8px]">
       {/* Desktop: one row, the rest under More. Narrower screens: every category in a row that scrolls
@@ -164,7 +166,6 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
         </ul>
       </nav>
       <ViewSwitch grid={href(category, "grid")} list={href(category, "list")} view={view} />
-    </div>
     </div>
     </div>
   );
