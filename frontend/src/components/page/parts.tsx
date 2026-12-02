@@ -25,24 +25,27 @@ import { previewEntries } from "@/lib/repo";
 
 export const card = "rounded-[16px] border border-line bg-card";
 /** The look the primary buttons share, without size or glow. `outline-solid`: Tailwind 4's `outline-none`
- * sets the style to none, so without it the focus ring would not be drawn. */
+ * sets the style to none, so without it the focus ring would not be drawn. `press`: see globals.css. */
 const primaryBase =
-  "inline-flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-primary font-semibold text-white " +
+  "press inline-flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-primary font-semibold text-white " +
   "outline-none transition-colors hover:bg-primary-strong " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 const primaryLook = `${primaryBase} max-sm:h-[44px]`;
-/** A main button in the page (Add project in an empty list): 13px, with the glow. */
-export const primaryButton =
-  `${primaryLook} h-[40px] px-[16px] text-[13px] ` +
-  "shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)]";
+/** A main button in the page (Add project in an empty list): 13px. */
+export const primaryButton = `${primaryLook} h-[40px] px-[16px] text-[13px]`;
+/** The main action on the band: yellow with forest ink and a yellow focus ring. */
+const actionBase =
+  "press inline-flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-action font-semibold text-primary-ink " +
+  "outline-none transition-colors hover:bg-action-hover " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action";
 /** The header's main button (Add project, Sign up): flat, and sized with the avatar beside it (40px, 44px on wide screens). */
-export const headerPrimaryButton = `${primaryLook} h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px]`;
+export const headerPrimaryButton = `${actionBase} max-sm:h-[44px] h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px]`;
 /** The header's Add project: as above, but a 40px square with only the icon on phones (the caller hides the
  * label there); `tap` keeps the touch area at 44px. */
-export const headerAddButton = `${primaryBase} tap relative h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px] max-sm:w-[40px] max-sm:px-0`;
+export const headerAddButton = `${actionBase} tap relative h-[40px] px-[16px] text-cap wide:h-[44px] wide:px-[20px] max-sm:w-[40px] max-sm:px-0`;
 export const headerButton =
-  "tap relative inline-flex h-[28px] shrink-0 items-center gap-[6px] rounded-[8px] border border-line bg-card px-[12px] text-[13px] font-semibold text-ink " +
-  "outline-none transition-colors hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "press tap relative inline-flex h-[28px] shrink-0 items-center gap-[6px] rounded-[8px] border border-line bg-card px-[12px] text-[13px] font-semibold text-ink " +
+  "outline-none transition-colors hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 
 // The facts strip: Status | Timeline | License in one row; on a phone Timeline takes its own row.
 export const factsStrip = `${card} flex items-stretch max-sm:flex-wrap`;
@@ -194,7 +197,7 @@ const row = "h-[calc(var(--lh-cap)+4px)]";
 export function RepoFiles({ repo }: { repo: RepoSnapshot }) {
   const { rows, readme } = previewEntries(repo);
   return (
-    <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] overflow-hidden rounded-[8px] border border-line bg-page max-sm:grid-cols-1">
+    <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] overflow-hidden rounded-[8px] border border-line bg-repo-panel max-sm:grid-cols-1">
       <ul aria-label="Files" className="min-w-0 border-r border-line p-[6px] max-sm:border-b max-sm:border-r-0">
         {rows.map((entry) => (
           <li

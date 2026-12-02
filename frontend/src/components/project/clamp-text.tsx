@@ -34,7 +34,7 @@ export function ClampText({ text }: { text: string }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="tap relative self-start text-cap font-semibold text-primary-strong outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="tap relative self-start text-cap font-semibold text-primary-strong outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
         >
           {open ? "Less" : "More"}
         </button>

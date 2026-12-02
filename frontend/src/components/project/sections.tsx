@@ -36,11 +36,11 @@ import { DemoVideo } from "./demo-player";
 export function SiteHeader({ account }: { account?: ReactNode }) {
   return (
     <>
-    <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
+    <header className="bg-band">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
           href="/"
-          className="inline-flex h-[44px] items-center gap-[8px] text-[17px] font-bold text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+          className="inline-flex h-[44px] items-center gap-[8px] text-[17px] font-bold text-on-band outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action"
         >
           <LogoMark />
           Prostagram
@@ -152,7 +152,7 @@ export function VideoFrame({ project }: { project: Project }) {
   return (
     <section
       aria-label="Demo video"
-      className="relative aspect-video overflow-hidden rounded-[16px] border border-line bg-[#eef0f5] shadow-[0_12px_32px_-16px_rgba(23,22,47,0.28)]"
+      className="relative aspect-video overflow-hidden rounded-[16px] border border-line bg-video-bg shadow-lift"
     >
       <DemoVideo slug={project.slug} video={project.video} />
     </section>
@@ -166,7 +166,7 @@ export function VideoFrame({ project }: { project: Project }) {
 export function Byline({ owner, link = false }: { owner: Owner; link?: boolean }) {
   return (
     <div className="flex items-center gap-[12px]">
-      <Avatar name={owner.display_name} src={owner.avatar_url} size={40} className="shadow-[0_0_0_2px_var(--color-page),0_0_0_4px_#cfcbf6]" />
+      <Avatar name={owner.display_name} src={owner.avatar_url} size={40} className="shadow-[0_0_0_2px_var(--color-page),0_0_0_4px_var(--color-sage-line)]" />
       <p className="min-w-0 text-body font-semibold leading-(--lh-cap) [overflow-wrap:anywhere]">
         {link ? (
           <Link

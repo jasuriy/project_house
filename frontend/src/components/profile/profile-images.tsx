@@ -96,7 +96,7 @@ const focusRing =
 const off = "aria-disabled:cursor-default aria-disabled:opacity-70";
 // The GitHub button's look at 40px / 13px, and the plain "Remove" beside it (not drawn as a delete).
 // `tap relative`: on a phone the touch area grows to 44px; the drawing stays 40px.
-const quietButton = `tap relative inline-flex h-[40px] items-center gap-[8px] whitespace-nowrap rounded-[8px] border border-[#d3d1e0] bg-card px-[14px] text-[13px] font-semibold text-ink transition-colors hover:border-[#a9a7c0] hover:bg-page aria-disabled:hover:border-[#d3d1e0] aria-disabled:hover:bg-card ${off} ${focusRing}`;
+const quietButton = `tap relative inline-flex h-[40px] items-center gap-[8px] whitespace-nowrap rounded-[8px] border border-field-line bg-card px-[14px] text-[13px] font-semibold text-ink transition-colors hover:border-field-hover hover:bg-page aria-disabled:hover:border-field-line aria-disabled:hover:bg-card ${off} ${focusRing}`;
 const textButton = `tap relative inline-flex h-[40px] items-center rounded-[8px] px-[10px] text-[13px] font-semibold text-muted transition-colors hover:bg-page hover:text-ink aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted ${off} ${focusRing}`;
 
 type FieldProps = {
@@ -176,7 +176,7 @@ export function PhotoField({ name, src, accept, disabled, message, onFile, onRem
       <FileInput inputRef={inputRef} accept={accept} onFile={onFile} />
       <div className="flex items-center gap-[16px] max-sm:gap-[12px]">
         {/* The ring is drawn 4px outside the photo; the margin keeps it inside the card. */}
-        <Avatar name={name} src={src} size={72} className="m-[4px] shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_#cfcbf6]" />
+        <Avatar name={name} src={src} size={72} className="m-[4px] shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_var(--color-sage-line)]" />
         <div className="min-w-0">
           {/* One line on a phone (343px holds both buttons). */}
           <div className="flex flex-wrap items-center gap-[8px] max-sm:flex-nowrap">

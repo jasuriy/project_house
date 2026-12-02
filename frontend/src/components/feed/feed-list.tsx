@@ -47,7 +47,7 @@ function ProjectRow({ project, catalog }: { project: ProjectCard; catalog: Catal
   const extra = stack.length - shown.length;
   return (
     <li className="group relative grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-[16px] py-[16px] sm:grid-cols-[200px_minmax(0,1fr)_auto] sm:gap-x-[24px] desk:grid-cols-[220px_minmax(0,1fr)_minmax(0,240px)_auto] wide:grid-cols-[240px_minmax(0,1fr)_minmax(0,280px)_auto]">
-      <div className="relative aspect-video self-start overflow-hidden rounded-[10px] bg-[#17162f] sm:self-center">
+      <div className="relative aspect-video self-start overflow-hidden rounded-[10px] bg-video-dark sm:self-center">
         {project.poster_url ? (
           // A signed R2 link that changes on every request: a plain img, not the image optimizer.
           // eslint-disable-next-line @next/next/no-img-element
@@ -58,7 +58,7 @@ function ProjectRow({ project, catalog }: { project: ProjectCard; catalog: Catal
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center text-[#9b98c4]">
+          <span className="flex h-full w-full items-center justify-center text-video-icon">
             <CirclePlay size={28} strokeWidth={1.5} aria-hidden="true" />
           </span>
         )}

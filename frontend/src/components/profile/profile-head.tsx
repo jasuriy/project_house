@@ -47,7 +47,7 @@ export function ProfileHead({
           name={user.display_name}
           src={user.avatar_url}
           size="cover"
-          className="m-[6px] shrink-0 [--av:72px] shadow-[0_0_0_3px_var(--color-page),0_0_0_6px_#cfcbf6] sm:[--av:96px] desk:[--av:140px] wide:[--av:152px]"
+          className="m-[6px] shrink-0 [--av:72px] shadow-[0_0_0_3px_var(--color-page),0_0_0_6px_var(--color-sage-line)] sm:[--av:96px] desk:[--av:140px] wide:[--av:152px]"
         />
         <div className="max-w-full">
           <h1 id="profile-name" className="text-name font-bold tracking-[-0.02em] hyphens-auto [overflow-wrap:break-word] [text-wrap:balance]">
@@ -130,7 +130,7 @@ export function ProfileHead({
         <div className="flex w-full items-center gap-[8px] border-t desk:max-w-[360px] border-line pt-[16px]">
           <Link
             href="/settings/profile"
-            className="tap relative inline-flex h-[40px] shrink-0 items-center rounded-[8px] border border-[#d3d1e0] bg-card px-[16px] text-cap font-semibold text-ink outline-none transition-colors hover:border-[#a9a7c0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+            className="tap relative inline-flex h-[40px] shrink-0 items-center rounded-[8px] border border-field-line bg-card px-[16px] text-cap font-semibold text-ink outline-none transition-colors hover:border-field-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
           >
             Edit profile
           </Link>

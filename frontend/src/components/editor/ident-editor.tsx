@@ -25,7 +25,7 @@ export function IdentEditor({ form, setField, catalog, errorFor }: SectionProps)
           id="name"
           value={form.name}
           maxLength={limit.name}
-          placeholder="e.g. Reflex"
+          placeholder="Enter your project name"
           invalid={!!errorFor("name")}
           onChange={(v) => setField("name", v)}
         />

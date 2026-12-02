@@ -121,7 +121,7 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
       {job ? (
         <Progress job={job} />
       ) : video ? (
-        <div className={`${frame} border border-line bg-[#17162f]`}>
+        <div className={`${frame} border border-line bg-video-dark`}>
           {/* The person's own file from memory (an object URL): nothing is downloaded. */}
           <video
             src={video.previewUrl}
@@ -136,7 +136,7 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
           <button
             type="button"
             onClick={choose}
-            className="tap absolute right-[12px] top-[12px] inline-flex h-[36px] items-center rounded-[10px] border border-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none hover:bg-page focus-visible:shadow-[0_0_0_3px_rgba(79,70,229,0.4)]"
+            className="tap absolute right-[12px] top-[12px] inline-flex h-[36px] items-center rounded-[10px] border border-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none hover:bg-page focus-visible:shadow-halo-strong"
           >
             Replace video
           </button>
@@ -158,21 +158,21 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
             if (file) void upload(file);
           }}
           aria-describedby={error ? "video-message" : missing ? "video-error" : undefined}
-          className={`${frame} flex flex-col items-center justify-center gap-[8px] border-2 border-dashed text-center outline-none transition-colors focus-visible:shadow-[0_0_0_3px_rgba(79,70,229,0.16)] ${
+          className={`${frame} flex flex-col items-center justify-center gap-[8px] border-2 border-dashed text-center outline-none transition-colors focus-visible:shadow-halo ${
             dragging
               ? "border-primary bg-badge/40"
               : shownError
                 ? "border-danger bg-card"
-                : "border-[#c9c5f5] bg-card hover:border-primary hover:bg-page"
+                : "border-dash bg-card hover:border-primary hover:bg-page"
           }`}
         >
-          <span aria-hidden="true" className="mb-[6px] inline-flex h-[64px] w-[64px] items-center justify-center rounded-full bg-badge text-primary">
+          <span aria-hidden="true" className="mb-[6px] inline-flex h-[64px] w-[64px] items-center justify-center rounded-full bg-mist text-primary">
             <CloudUpload size={28} strokeWidth={2} />
           </span>
           <span className="text-h font-semibold text-ink">Select a video to upload</span>
           <span className="text-cap text-muted [@media(hover:none)]:hidden">or drop it here. MP4 or WebM, up to {maxSize}</span>
           <span className="hidden text-cap text-muted [@media(hover:none)]:inline">MP4 or WebM, up to {maxSize}</span>
-          <span aria-hidden="true" className="mt-[10px] inline-flex h-[40px] items-center rounded-[10px] bg-primary px-[16px] text-[13px] font-semibold text-white">
+          <span aria-hidden="true" className="mt-[10px] inline-flex h-[40px] items-center rounded-[10px] bg-card px-[16px] text-[13px] font-semibold text-primary-ink shadow-[inset_0_0_0_1px_var(--color-primary)]">
             Choose video
           </span>
         </button>

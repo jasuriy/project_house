@@ -112,7 +112,7 @@ export function SubmitButton({
     <button
       type="submit"
       aria-disabled={pending || undefined}
-      className={`inline-flex h-[44px] ${className} items-center justify-center gap-[8px] rounded-[10px] bg-primary text-body font-semibold text-white shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)] outline-none transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${pending ? "cursor-progress" : ""}`}
+      className={`inline-flex h-[44px] ${className} items-center justify-center gap-[8px] rounded-[10px] bg-primary text-body font-semibold text-white outline-none transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${pending ? "cursor-progress" : ""}`}
     >
       {pending && <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
       {pending ? pendingLabel : label}

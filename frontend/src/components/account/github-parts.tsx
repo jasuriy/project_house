@@ -9,7 +9,7 @@ export function GitHubButton({ href }: { href: string }) {
     // A plain <a>: the API answers with a redirect to GitHub, which needs a full page load.
     <a
       href={href}
-      className="inline-flex h-[44px] w-full items-center justify-center gap-[10px] rounded-[10px] border border-[#d3d1e0] bg-card text-body font-medium text-ink outline-none transition-colors hover:border-[#a9a7c0] hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+      className="inline-flex h-[44px] w-full items-center justify-center gap-[10px] rounded-[10px] border border-field-line bg-card text-body font-medium text-ink outline-none transition-colors hover:border-field-hover hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
     >
       <GitHubIcon size={18} />
       Continue with GitHub
@@ -31,7 +31,7 @@ export function GitHubNotice({ text, ok }: { text: string; ok?: boolean }) {
     <p
       role={ok ? "status" : "alert"}
       className={`flex gap-[8px] rounded-[10px] border px-[12px] py-[10px] text-body ${
-        ok ? "border-[#cfcbf6] bg-badge text-primary-ink" : "border-danger-line bg-danger-bg text-danger"
+        ok ? "border-sage-line bg-badge text-primary-ink" : "border-danger-line bg-danger-bg text-danger"
       }`}
     >
       {ok ? (

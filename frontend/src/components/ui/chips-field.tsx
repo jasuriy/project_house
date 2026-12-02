@@ -46,7 +46,7 @@ export function ChipsField({
         // the chip list sits above it and only the remove controls take clicks. One chip row is exactly
         // 44px with the borders, the empty box's height; more chips add whole rows.
         <div
-          className={`${box} ${invalid ? "border-danger" : open ? "border-primary" : "border-[#d3d1e0]"} relative flex min-h-[44px] flex-wrap items-center gap-[8px] py-[calc((42px-var(--chip))/2)] pl-[14px] pr-[40px] has-[[data-trigger]:focus-visible]:border-primary has-[[data-trigger]:focus-visible]:shadow-[0_0_0_3px_rgba(79,70,229,0.16)]`}
+          className={`${box} ${invalid ? "border-danger" : open ? "border-primary" : "border-field-line"} relative flex min-h-[44px] flex-wrap items-center gap-[8px] py-[calc((42px-var(--chip))/2)] pl-[14px] pr-[40px] has-[[data-trigger]:focus-visible]:border-primary has-[[data-trigger]:focus-visible]:shadow-halo`}
         >
           {values.length > 0 && (
             <ul aria-label={label} className="pointer-events-none relative z-10 flex flex-wrap gap-[8px]">

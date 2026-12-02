@@ -92,7 +92,7 @@ export function ConfirmDialog({
         aria-describedby={`${id}-text`}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="w-[min(480px,100%)] rounded-[16px] bg-card p-pi shadow-[0_12px_32px_-12px_rgba(23,22,47,0.28)] outline-none max-sm:max-h-full max-sm:overflow-y-auto"
+        className="w-[min(480px,100%)] rounded-[16px] bg-card p-pi shadow-popover outline-none max-sm:max-h-full max-sm:overflow-y-auto"
       >
         <h2 id={`${id}-title`} className="text-h font-semibold [overflow-wrap:anywhere]">
           {title}
@@ -120,7 +120,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`${buttonBase} bg-danger text-white hover:bg-[#991b1b]`}
+            className={`${buttonBase} bg-danger text-white hover:bg-danger-strong`}
           >
             {busy ? "Deleting..." : confirmLabel}
           </button>

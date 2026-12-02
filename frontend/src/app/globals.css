@@ -10,24 +10,53 @@
   --breakpoint-desk: 68.75rem; /* 1100px */
   --breakpoint-wide: 106.25rem; /* 1700px */
 
-  --color-page: #f5f5fa;
+  /* Forest band (Bek, 2026-12-02, docs/specs/2026-12-02-forest-band.md). Yellow is only the main action on the band. */
+  --color-page: #dae2cb; /* pale sage ground */
   --color-card: #ffffff;
-  --color-line: #e6e5ef; /* card borders and dividers */
-  --color-ink: #17162f; /* headings, values */
-  --color-ink-2: #3d3c55; /* body text */
-  --color-muted: #5b5a74; /* labels, secondary text */
-  --color-faint: #6e6c88; /* placeholders (5.04:1 on white) */
-  --color-primary: #4f46e5;
-  --color-primary-strong: #4338ca;
-  --color-primary-ink: #3730a3; /* text on the tinted type badge */
-  --color-badge: #e9e7fd; /* project type badge, selected file */
-  --color-chip: #f1f0fa; /* category and deliverable chips */
-  --color-track: #ecebf3; /* empty segment */
-  --color-seg-1: #c4bff5;
-  --color-seg-2: #8c84ee;
-  --color-danger: #b91c1c;
-  --color-danger-line: #f3c4c4; /* the message above a form's button */
-  --color-danger-bg: #fdf2f2;
+  --color-line: #c6d1b6; /* card borders and dividers */
+  --color-ink: #122c16; /* headings, values */
+  --color-ink-2: #2a4232; /* body text */
+  --color-muted: #3f5a45; /* labels, secondary text */
+  --color-faint: #4f6553; /* placeholders (6.33:1 on white) */
+  --color-primary: #12361f; /* forest: primary buttons on light surfaces, active states in cards, focus ring on light */
+  --color-primary-strong: #1f4a2d;
+  --color-primary-ink: #12361f; /* text on the type badge, on sage and on yellow */
+  --color-badge: #dae2cb; /* project type badge, selected file */
+  --color-chip: #edf4e5; /* category and deliverable chips */
+  --color-track: #dae2cb; /* empty segment */
+  --color-seg-1: #92a497;
+  --color-seg-2: #496655;
+  --color-danger: #a51b1b;
+  --color-danger-line: #e7b8b8; /* the message above a form's button */
+  --color-danger-bg: #fbefef;
+  --color-danger-strong: #861616; /* danger button on hover */
+
+  /* The band: the top of every page, and on the feed the search, tabs and Grid / List switch with it. */
+  --color-band: #12361f;
+  --color-on-band: #edf4e5; /* text and wordmark on the band */
+  --color-on-band-muted: #dae2cb; /* idle tabs, muted text on the band */
+  --color-action: #f5f888; /* the main action on the band; its ink is forest */
+  --color-action-hover: #fafcb8;
+
+  --color-field-line: #647a68; /* text field borders */
+  --color-field-hover: #3f5a45; /* field border on hover */
+  --color-sage: #c8d6b1; /* avatars, logo square */
+  --color-sage-line: #92a497; /* avatar rings, borders of a positive notice */
+  --color-mist: #edf4e5; /* current filter and view on the band, icon tiles */
+  --color-dash: #647a68; /* the dashed video drop zone */
+  --color-video-dark: #122c16; /* a video or poster before it loads */
+  --color-video-icon: #92a497; /* the play icon on it */
+  --color-video-bg: #dae2cb; /* the demo video frame's own background */
+  --color-row: #f4f7ee; /* admin table rows */
+  --color-repo-panel: #f3f6ec; /* the repository file panel */
+  --color-shadow: rgb(18 44 22 / 0.3); /* floating layers and the lift of a card */
+  --color-halo: rgb(18 54 31 / 0.18); /* focus halo of a field */
+  --color-halo-strong: rgb(18 54 31 / 0.45); /* the same over a video */
+
+  --shadow-popover: 0 12px 32px -12px var(--color-shadow);
+  --shadow-lift: 0 12px 32px -16px var(--color-shadow);
+  --shadow-halo: 0 0 0 3px var(--color-halo);
+  --shadow-halo-strong: 0 0 0 3px var(--color-halo-strong);
 
 
   --animate-seg-fill: seg-fill 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
@@ -118,6 +147,34 @@
       position: absolute;
       inset: min(0px, calc((100% - 44px) / 2));
     }
+  }
+}
+
+/* Browser surfaces: text selection, native checkbox tick. */
+:root {
+  accent-color: var(--color-primary);
+}
+
+::selection {
+  background: var(--color-sage);
+  color: var(--color-ink);
+}
+
+/* Press feedback: 0.97 over 100 ms on pointer-down for buttons, summary, nav links and `.press` link-buttons (feed cards stay still).
+   Unlayered so it beats Tailwind's `transition-colors`, which would otherwise drop transform from the transition. */
+:is(button, summary, nav a, .press) {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, 100ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), ease-out;
+}
+
+:is(button, summary, nav a, .press):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, summary, nav a, .press):active:not(:disabled) {
+    transform: none;
   }
 }
 

@@ -86,7 +86,7 @@ export function Popover({
             aria-label={label}
             tabIndex={-1}
             style={{ "--pw": `${width}px` } as CSSProperties}
-            className={`absolute z-30 rounded-[12px] border border-line bg-card p-[12px] shadow-[0_12px_32px_-12px_rgba(23,22,47,0.28)] outline-none ${place} max-sm:fixed max-sm:inset-x-[16px] max-sm:top-auto max-sm:bottom-[16px] max-sm:z-40 max-sm:w-auto max-sm:max-h-[75dvh] max-sm:overflow-y-auto max-sm:p-[16px]`}
+            className={`absolute z-30 rounded-[12px] border border-line bg-card p-[12px] shadow-popover outline-none ${place} max-sm:fixed max-sm:inset-x-[16px] max-sm:top-auto max-sm:bottom-[16px] max-sm:z-40 max-sm:w-auto max-sm:max-h-[75dvh] max-sm:overflow-y-auto max-sm:p-[16px]`}
           >
             {children}
             <button

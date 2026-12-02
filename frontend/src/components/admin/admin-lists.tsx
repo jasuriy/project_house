@@ -21,9 +21,9 @@ const NETWORK_ERROR = "Could not delete. Check your connection and try again.";
 const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 const nameLink = `rounded-[4px] text-ink underline-offset-4 hover:underline ${focusRing}`;
 const th =
-  "whitespace-nowrap border-y border-line bg-[#fafafd] px-[16px] py-[10px] text-cap font-medium text-muted first:pl-pi last:pr-pi last:text-right";
+  "whitespace-nowrap border-y border-line bg-row px-[16px] py-[10px] text-cap font-medium text-muted first:pl-pi last:pr-pi last:text-right";
 const td =
-  "border-b border-line px-[16px] py-[12px] align-middle text-ink-2 first:pl-pi last:pr-pi last:text-right group-hover:bg-[#fafafd] group-last:border-b-0 " +
+  "border-b border-line px-[16px] py-[12px] align-middle text-ink-2 first:pl-pi last:pr-pi last:text-right group-hover:bg-row group-last:border-b-0 " +
   "max-sm:block max-sm:border-0 max-sm:p-0 max-sm:text-left max-sm:first:pl-0 max-sm:last:pr-0 max-sm:last:text-left max-sm:group-hover:bg-transparent";
 // Phone rows (the table elements become blocks): the user or project and Delete share the first line,
 // then the short facts flow on one muted line.

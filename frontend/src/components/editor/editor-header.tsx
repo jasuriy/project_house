@@ -23,20 +23,20 @@ export function EditorHeader({
   const left = READY_PARTS.filter((_, i) => done && !done[i]).map((p) => p.label);
   return (
     <>
-    <header className="sticky top-0 z-20 bg-card shadow-[0_1px_0_var(--color-line)]">
+    <header className="sticky top-0 z-20 bg-band">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
           href="/"
-          className="inline-flex h-[44px] items-center gap-[8px] text-[17px] font-bold text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="inline-flex h-[44px] items-center gap-[8px] text-[17px] font-bold text-on-band outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action"
         >
           <LogoMark />
           Prostagram
         </Link>
         <div className="flex items-center gap-[16px]">
           {done && (
-            <div className="flex items-center gap-[8px] whitespace-nowrap text-[13px] leading-[20px] text-muted max-sm:hidden">
+            <div className="flex items-center gap-[8px] whitespace-nowrap text-[13px] leading-[20px] text-on-band-muted max-sm:hidden">
               <span>
-                <b className="font-semibold text-ink">
+                <b className="font-semibold text-on-band">
                   {count} of {READY_PARTS.length}
                 </b>{" "}
                 ready
@@ -56,7 +56,7 @@ export function EditorHeader({
                 {READY_PARTS.map((part, i) => (
                   <span
                     key={part.label}
-                    className={`h-[4px] w-[16px] rounded-[2px] transition-colors duration-300 ${i < count ? "bg-primary" : "bg-track"}`}
+                    className={`h-[4px] w-[16px] rounded-[2px] transition-colors duration-300 ${i < count ? "bg-mist" : "bg-on-band/24"}`}
                   />
                 ))}
               </div>
@@ -64,7 +64,7 @@ export function EditorHeader({
           )}
           {done && (
             // Phone: the count alone (the page is long there, so it matters most); the bar is desktop only.
-            <span aria-label={`${count} of ${READY_PARTS.length} parts ready`} className="text-[13px] font-semibold text-ink sm:hidden">
+            <span aria-label={`${count} of ${READY_PARTS.length} parts ready`} className="text-[13px] font-semibold text-on-band sm:hidden">
               {count}/{READY_PARTS.length}
             </span>
           )}
@@ -75,7 +75,7 @@ export function EditorHeader({
             type="button"
             onClick={onRender}
             disabled={rendering || !onRender}
-            className="inline-flex h-[36px] items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-primary px-[16px] text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(79,70,229,0.25),0_4px_12px_rgba(79,70,229,0.2)] outline-none transition-colors hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70 max-sm:h-[44px]"
+            className="press inline-flex h-[36px] items-center justify-center gap-[8px] whitespace-nowrap rounded-[8px] bg-action px-[16px] text-[13px] font-semibold text-primary-ink outline-none transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action disabled:opacity-70 max-sm:h-[44px]"
           >
             {rendering && <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />}
             Render project

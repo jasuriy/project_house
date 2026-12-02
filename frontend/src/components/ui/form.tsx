@@ -14,8 +14,8 @@ export type Icon = ComponentType<{ size?: number; strokeWidth?: number }>;
 
 export const box =
   "w-full rounded-[10px] border bg-card text-body text-ink outline-none transition-colors placeholder:text-faint " +
-  "hover:border-[#a9a7c0] focus:border-primary focus:shadow-[0_0_0_3px_rgba(79,70,229,0.16)] disabled:bg-page disabled:text-muted";
-const line = (invalid?: boolean) => (invalid ? "border-danger" : "border-[#d3d1e0]");
+  "hover:border-field-hover focus:border-primary focus:shadow-halo disabled:bg-page disabled:text-muted";
+const line = (invalid?: boolean) => (invalid ? "border-danger" : "border-field-line");
 
 /**
  * Label row, then the control, then a message under it when there is one. The right end of the label
@@ -274,7 +274,7 @@ export function FormSection({
     <section aria-labelledby={id} className={`flex flex-col gap-[16px] rounded-[16px] border border-line bg-card p-[20px] max-sm:p-[16px] ${className}`}>
       <header className="flex items-center justify-between gap-[12px]">
         <h2 id={id} className="flex items-center gap-[10px] text-h font-semibold">
-          <span aria-hidden="true" className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full bg-badge text-primary">
+          <span aria-hidden="true" className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full bg-mist text-primary">
             <Icon size={18} strokeWidth={2} />
           </span>
           {title}

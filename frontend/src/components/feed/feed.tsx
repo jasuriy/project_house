@@ -14,25 +14,27 @@ import { StackLine } from "./stack-line";
 // category tabs and a search in the header. Filters live in the address (?category=&q=), so a feed can
 // be shared and works without any script: tabs are links, More is a details list, search a GET form.
 
-/** Logo, the search in the middle (a GET form that keeps the chosen category), the account group. */
+/** Logo, the search in the middle (a GET form that keeps the chosen category), the account group, on the band; `toolbar` is its second row. */
 export function FeedHeader({
   category = "",
   q = "",
   view = "grid",
   account,
+  toolbar,
 }: {
   category?: string;
   q?: string;
   view?: FeedView;
   account?: ReactNode;
+  toolbar?: ReactNode;
 }) {
   return (
     <>
-    <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
+    <header className="bg-band">
       <div className="mx-auto grid min-h-[68px] max-w-[1920px] grid-cols-[1fr_minmax(0,560px)_1fr] items-center gap-[24px] px-[16px] sm:px-[48px] max-sm:grid-cols-[1fr_auto] max-sm:gap-y-[12px] max-sm:py-[12px]">
         <Link
           href="/"
-          className="inline-flex h-[44px] items-center gap-[8px] justify-self-start text-[17px] font-bold text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+          className="inline-flex h-[44px] items-center gap-[8px] justify-self-start text-[17px] font-bold text-on-band outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action"
         >
           <LogoMark />
           Prostagram
@@ -51,13 +53,14 @@ export function FeedHeader({
             defaultValue={q}
             maxLength={80}
             placeholder="Search projects or technologies"
-            className="h-[44px] w-full rounded-full border border-transparent bg-page pl-[48px] pr-[18px] text-body text-ink outline-none transition-colors placeholder:text-faint hover:border-line focus:border-primary focus:bg-card focus:shadow-[0_0_0_3px_rgba(79,70,229,0.16)]"
+            className="h-[44px] w-full rounded-full border border-transparent bg-page pl-[48px] pr-[18px] text-body text-ink outline-none transition-colors placeholder:text-faint hover:border-line focus:border-transparent focus:bg-mist focus:shadow-[0_0_0_3px_var(--color-action)]"
           />
         </form>
         {/* The grid keeps the search in the middle whether or not the group is there yet. */}
         <div className="justify-self-end">{account}</div>
       </div>
     </header>
+    {toolbar}
     <ExistingAccountNotice />
     </>
   );
@@ -90,8 +93,8 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
   };
   const tab = (active: boolean) =>
     "inline-flex h-[36px] shrink-0 items-center gap-[4px] whitespace-nowrap rounded-full px-[14px] text-[14px] outline-none transition-colors max-sm:h-[44px] " +
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
-    (active ? "bg-ink/[0.06] font-semibold text-ink" : "font-medium text-muted hover:text-ink");
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action " +
+    (active ? "bg-mist font-semibold text-primary-ink" : "font-medium text-on-band-muted hover:text-white");
   const more = catalog.categories.slice(IN_ROW);
   const chosenIndex = catalog.categories.findIndex((c) => c.id === category);
   // Chosen and under More at every desk width; or under More only below 1440 (in the row above it).
@@ -100,10 +103,12 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
   const summaryLook = chosenFar
     ? tab(true)
     : chosenMid
-      ? `${tab(false)} max-[90rem]:bg-ink/[0.06] max-[90rem]:font-semibold max-[90rem]:text-ink`
+      ? `${tab(false)} max-[90rem]:bg-mist max-[90rem]:font-semibold max-[90rem]:text-primary-ink max-[90rem]:hover:text-primary-ink`
       : tab(false);
   return (
-    <div className="flex items-center justify-between gap-[24px] border-b border-line pb-[12px] max-desk:pb-[8px]">
+    <div className="bg-band">
+    <div className="mx-auto max-w-[1920px] px-[16px] pt-[16px] sm:px-[48px]">
+    <div className="flex items-center justify-between gap-[24px] border-b border-transparent pb-[12px] max-desk:pb-[8px]">
       {/* Desktop: one row, the rest under More. Narrower screens: every category in a row that scrolls
           sideways, bleeding to the screen's left edge only: on the right it stops at the view switch. */}
       <nav aria-label="Categories" className="min-w-0 overflow-x-auto [scrollbar-width:none] max-desk:-ml-[16px] max-desk:pl-[16px] sm:max-desk:-ml-[48px] sm:max-desk:pl-[48px] desk:overflow-visible">
@@ -138,7 +143,7 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
                   )}
                   <ChevronDown size={16} strokeWidth={2} aria-hidden="true" className="transition-transform group-open:rotate-180" />
                 </summary>
-                <ul className="absolute left-0 top-[calc(100%+8px)] z-30 w-[220px] rounded-[12px] border border-line bg-card p-[6px] shadow-[0_12px_32px_-12px_rgba(23,22,47,0.28)]">
+                <ul className="absolute left-0 top-[calc(100%+8px)] z-30 w-[220px] rounded-[12px] border border-line bg-card p-[6px] shadow-popover">
                   {more.map((c, j) => (
                     <li key={c.id} className={rowOnlyWide(IN_ROW + j) ? MORE_BELOW_1440 : undefined}>
                       <Link
@@ -160,17 +165,19 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
       </nav>
       <ViewSwitch grid={href(category, "grid")} list={href(category, "list")} view={view} />
     </div>
+    </div>
+    </div>
   );
 }
 
-/** Two links in one frame, the current view on a soft background (the tabs' look), 36px like the tabs. */
+/** Two links in one frame, the current view in mist (the tabs' look), 36px like the tabs. */
 function ViewSwitch({ grid, list, view }: { grid: string; list: string; view: FeedView }) {
   const option = (active: boolean) =>
     "tap relative inline-flex h-[28px] items-center gap-[6px] rounded-[7px] px-[10px] text-[14px] max-sm:h-[36px] max-sm:px-[12px] outline-none transition-colors " +
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary " +
-    (active ? "bg-ink/[0.06] font-semibold text-ink" : "font-medium text-muted hover:text-ink");
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action " +
+    (active ? "bg-mist font-semibold text-primary-ink" : "font-medium text-on-band-muted hover:text-white");
   return (
-    <nav aria-label="View" className="flex h-[36px] shrink-0 max-sm:h-[44px] items-center gap-[2px] rounded-[10px] border border-line bg-card p-[3px]">
+    <nav aria-label="View" className="flex h-[36px] shrink-0 max-sm:h-[44px] items-center gap-[2px] rounded-[10px] border border-on-band/45 p-[3px]">
       {/* Phones: the icons only (the words stay for screen readers), so the tabs keep their room. */}
       <Link href={grid} aria-current={view === "grid" ? "page" : undefined} className={option(view === "grid")}>
         <LayoutGrid size={15} strokeWidth={2} aria-hidden="true" />
@@ -206,12 +213,12 @@ export function ProjectCardView({
   // The card is a box: its top part is the link to the page, its footer holds the author and the
   // Like and Save buttons (a button cannot sit inside a link).
   return (
-    <li className={`${card} group flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-[0_12px_32px_-16px_rgba(23,22,47,0.28)]`}>
+    <li className={`${card} group flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-lift`}>
       <Link
         href={`/projects/${project.slug}`}
-        className="flex flex-1 flex-col outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        className="flex flex-1 flex-col outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
       >
-        <div className="relative aspect-video overflow-hidden bg-[#17162f]">
+        <div className="relative aspect-video overflow-hidden bg-video-dark">
           {project.poster_url ? (
             // A signed R2 link that changes on every request: a plain img, not the image optimizer.
             // eslint-disable-next-line @next/next/no-img-element
@@ -222,7 +229,7 @@ export function ProjectCardView({
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-[#9b98c4]">
+            <span className="flex h-full w-full items-center justify-center text-video-icon">
               <CirclePlay size={40} strokeWidth={1.5} aria-hidden="true" />
             </span>
           )}
@@ -275,7 +282,7 @@ export function ProjectCardView({
 export function CardActions({ name }: { name: string }) {
   const button =
     "tap relative inline-flex h-[36px] w-[36px] items-center justify-center rounded-full text-muted outline-none transition-colors " +
-    "hover:bg-page hover:text-ink focus-visible:outline-2 focus-visible:outline-primary";
+    "hover:bg-page hover:text-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary";
   return (
     <div className="flex items-center gap-[2px]">
       <button type="button" aria-label={`Like ${name}`} aria-pressed="false" className={button}>

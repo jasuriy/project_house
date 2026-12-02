@@ -1,4 +1,4 @@
-// A person's round picture: their photo, or the first letter of their name on the badge colour
+// A person's round picture: their photo, or the first letter of their name on sage
 // (as on the profile design) when there is none. Email accounts start without a photo.
 
 const SIZES = {
@@ -15,7 +15,7 @@ export function Avatar({ name, src, size, className = "" }: { name: string; src:
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-badge font-semibold text-primary-ink ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-sage font-semibold text-primary-ink ${SIZES[size]} ${className}`}
     >
       {src ? (
         // A plain img: the photo may live on another site (GitHub, step 4) that next/image would

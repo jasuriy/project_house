@@ -40,7 +40,7 @@ export function DemoVideo({ slug, video }: { slug: string; video: Video | null }
 
   return (
     // The frame (size, corners, shadow) belongs to the page around it.
-    <div className="h-full w-full bg-[#17162f]">
+    <div className="h-full w-full bg-video-dark">
       <video
         src={links.url}
         poster={links.poster_url ?? undefined}

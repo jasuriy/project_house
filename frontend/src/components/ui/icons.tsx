@@ -29,12 +29,12 @@ export function GitHubIcon({ size = 20 }: { size?: number }) {
   return <BrandIcon icon={BRAND_ICONS.github} size={size} color="currentColor" />;
 }
 
-/** Prostagram logo: two overlapping rounded squares (D29). */
+/** Prostagram logo: two overlapping rounded squares, sage and yellow, made for the band. */
 export function LogoMark({ size = 22 }: { size?: number }) {
   return (
     <svg viewBox="0 0 22 22" width={size} height={size} aria-hidden="true">
-      <rect x="1" y="1" width="13" height="13" rx="4" fill="#4F46E5" />
-      <rect x="8" y="8" width="13" height="13" rx="4" fill="#8B5CF6" fillOpacity="0.9" />
+      <rect x="1" y="1" width="13" height="13" rx="4" className="fill-sage" />
+      <rect x="8" y="8" width="13" height="13" rx="4" className="fill-action" />
     </svg>
   );
 }

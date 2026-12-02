@@ -9,11 +9,11 @@ import { ApiError, api } from "@/lib/api";
 import { linkedRepoText, type ProjectFormState } from "@/lib/use-project-form";
 
 const button =
-  "inline-flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-[10px] border border-[#d3d1e0] bg-card px-[16px] text-[13px] font-semibold text-ink outline-none transition-colors " +
-  "hover:border-[#a9a7c0] hover:bg-page focus-visible:shadow-[0_0_0_3px_rgba(79,70,229,0.16)] disabled:cursor-default disabled:text-muted disabled:hover:bg-card";
+  "inline-flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-[10px] border border-field-line bg-card px-[16px] text-[13px] font-semibold text-ink outline-none transition-colors " +
+  "hover:border-field-hover hover:bg-page focus-visible:shadow-halo disabled:cursor-default disabled:text-muted disabled:hover:bg-card";
 
 const small =
-  "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-[#d3d1e0] bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-[0_0_0_3px_rgba(79,70,229,0.16)]";
+  "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-field-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-halo";
 
 /**
  * The repository section (required). A link field: Link asks the server to read GitHub (nothing is
@@ -127,7 +127,7 @@ export function RepoEditor({ state, error: renderError, missing }: { state: Proj
                   }
                   if (e.key === "Escape" && editing) cancel();
                 }}
-                className={`${box} ${message || missing ? "border-danger" : "border-[#d3d1e0]"} h-[44px] pl-[44px] pr-[14px]`}
+                className={`${box} ${message || missing ? "border-danger" : "border-field-line"} h-[44px] pl-[44px] pr-[14px]`}
               />
             </span>
             {linking ? (

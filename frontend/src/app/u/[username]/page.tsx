@@ -123,7 +123,7 @@ function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
     return (
       <Link
         href="/new"
-        className={`${box} border-[#c9c5f5] bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+        className={`${box} border-dash bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
         aria-labelledby="empty-title"
         aria-describedby="empty-text"
       >
@@ -138,7 +138,7 @@ function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
     );
   }
   return (
-    <div className={`${box} border-[#d3d1e0]`}>
+    <div className={`${box} border-field-line`}>
       <span aria-hidden="true" className={mark}>
         <CirclePlay size={26} strokeWidth={2} />
       </span>

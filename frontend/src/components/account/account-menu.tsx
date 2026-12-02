@@ -29,14 +29,14 @@ export function AccountMenu({ name, username, avatarUrl }: { name: string; usern
           aria-expanded={open}
           aria-controls={panelId}
           onClick={toggle}
-          className="group inline-flex h-[40px] w-[40px] items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary wide:h-[44px] wide:w-[44px]"
+          className="group inline-flex h-[40px] w-[40px] items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action wide:h-[44px] wide:w-[44px]"
         >
           <Avatar
             name={name}
             src={avatarUrl}
             size="header"
             className={`transition-shadow ${
-              open ? "shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_#cfcbf6]" : "group-hover:shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_var(--color-line)]"
+              open ? "shadow-[0_0_0_2px_var(--color-band),0_0_0_4px_var(--color-on-band)]" : "group-hover:shadow-[0_0_0_2px_var(--color-band),0_0_0_4px_var(--color-line)]"
             }`}
           />
         </button>

@@ -5,8 +5,8 @@ import { getAccount } from "@/lib/server-api";
 import { AccountMenu } from "./account-menu";
 
 const quietButton =
-  "inline-flex h-[40px] items-center rounded-[8px] px-[14px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary max-sm:h-[44px]";
+  "inline-flex h-[40px] items-center rounded-[8px] px-[14px] text-[13px] font-semibold text-on-band outline-none transition-colors hover:bg-on-band/10 " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action max-sm:h-[44px]";
 
 /**
  * The right end of the header (accounts step 2): Log in and Sign up for a visitor; Add project and
