@@ -1,4 +1,4 @@
-// The five parts of the upload page counted by the ready bar in the header (D29), and which required
+// The six parts of the upload page counted by the ready bar in the header (D29), and which required
 // fields (names from the catalog's required_fields) each one holds. What is required is decided by
 // the backend; this only groups it for display.
 
@@ -8,6 +8,7 @@ export const READY_PARTS: { label: string; fields: string[] }[] = [
   { label: "About", fields: ["name", "short_description", "project_type", "category", "deliverables"] },
   { label: "Facts", fields: ["status", "license"] },
   { label: "Built with", fields: ["languages", "tools"] },
+  { label: "Repository", fields: ["repo_url"] },
 ];
 
 export const isComplete = (fields: string[], missing: Set<string>) => fields.every((f) => !missing.has(f));
@@ -18,7 +19,7 @@ export function partsMatch(required: string[]): boolean {
   return JSON.stringify(counted) === JSON.stringify([...required].sort());
 }
 
-/** Where focus goes for each field after a failed Render, in the page's reading order. */
+/** Where focus goes for each field after a failed Render: the left column, then the right (desktop reading order). */
 export const FOCUS_ORDER: [field: string, elementId: string][] = [
   ["name", "name"],
   ["project_type", "project_type"],
@@ -28,9 +29,10 @@ export const FOCUS_ORDER: [field: string, elementId: string][] = [
   ["status", "status"],
   ["started_on", "started_on"],
   ["license", "license"],
-  ["languages", "languages"],
-  ["tools", "tools"],
+  ["repo_url", "repo_url"],
   ["video", "video"],
   ["problem", "problem"],
   ["outcome", "outcome"],
+  ["languages", "languages"],
+  ["tools", "tools"],
 ];

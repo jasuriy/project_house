@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
-import { OpenOnGitHub, RepoFiles, RepoIdentity } from "@/components/page/parts";
+import { RepoIdentity } from "@/components/page/parts";
 import { box, Field, FormSection } from "@/components/ui/form";
 import { GitHubIcon } from "@/components/ui/icons";
 import { ApiError, api } from "@/lib/api";
@@ -16,11 +16,13 @@ const small =
   "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-[#d3d1e0] bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-[0_0_0_3px_rgba(79,70,229,0.16)]";
 
 /**
- * The repository section (optional, D25). A link field: Link asks the server to read GitHub (nothing
- * is saved before Render), then the project page's preview shows under it with Change and Remove.
- * The typed text lives in the form state, so Render can refuse a link that was typed but never checked.
+ * The repository section (required). A link field: Link asks the server to read GitHub (nothing is
+ * saved before Render), then the field becomes one row (name, Public) with Change and Remove; the
+ * file and README preview is left to the project page. The typed text lives in the form state, so
+ * Render can refuse a link that was typed but never checked.
+ * `missing`: Render found no repository (shown as "Missing" beside the label).
  */
-export function RepoEditor({ state, error: renderError }: { state: ProjectFormState; error: string | null }) {
+export function RepoEditor({ state, error: renderError, missing }: { state: ProjectFormState; error: string | null; missing: boolean }) {
   const repo = state.repo?.snapshot ?? null;
   const linkedUrl = linkedRepoText(state.repo);
   const typed = state.repoText;
@@ -98,13 +100,11 @@ export function RepoEditor({ state, error: renderError }: { state: ProjectFormSt
               Remove
             </button>
           </div>
-        ) : (
-          <span className="text-cap text-muted">Optional</span>
-        )
+        ) : null
       }
     >
       {showField ? (
-        <Field id="repo_url" label="GitHub link" message={message}>
+        <Field id="repo_url" label="GitHub link" missing={missing && !message} message={message}>
           <div className={`flex items-center gap-[8px] ${editing ? "max-sm:flex-wrap" : ""}`}>
             <span className={`relative block min-w-0 flex-1 ${editing ? "max-sm:basis-full" : ""}`}>
               <span aria-hidden="true" className="pointer-events-none absolute left-[14px] top-1/2 inline-flex -translate-y-1/2 text-ink">
@@ -117,8 +117,8 @@ export function RepoEditor({ state, error: renderError }: { state: ProjectFormSt
                 autoFocus={editing}
                 value={value}
                 placeholder="github.com/owner/repo"
-                aria-invalid={!!message || undefined}
-                aria-describedby={message ? "repo_url-message" : undefined}
+                aria-invalid={!!message || missing || undefined}
+                aria-describedby={message ? "repo_url-message" : missing ? "repo_url-error" : undefined}
                 onChange={(e) => change(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -127,7 +127,7 @@ export function RepoEditor({ state, error: renderError }: { state: ProjectFormSt
                   }
                   if (e.key === "Escape" && editing) cancel();
                 }}
-                className={`${box} ${message ? "border-danger" : "border-[#d3d1e0]"} h-[44px] pl-[44px] pr-[14px]`}
+                className={`${box} ${message || missing ? "border-danger" : "border-[#d3d1e0]"} h-[44px] pl-[44px] pr-[14px]`}
               />
             </span>
             {linking ? (
@@ -148,13 +148,10 @@ export function RepoEditor({ state, error: renderError }: { state: ProjectFormSt
           </div>
         </Field>
       ) : (
+        // As tall as the empty state (label row 20px + gap 6px + 44px field), so linking never moves the page.
         repo && (
-          <div className="flex flex-col gap-[12px]">
-            <div className="flex items-center justify-between gap-[12px]">
-              <RepoIdentity repo={repo} />
-              <OpenOnGitHub url={repo.html_url} />
-            </div>
-            <RepoFiles repo={repo} />
+          <div className="flex min-h-[70px] items-center">
+            <RepoIdentity repo={repo} />
           </div>
         )
       )}

@@ -93,7 +93,11 @@ class ProjectCreate(BaseModel):
     ongoing: bool = False
     video: VideoUpload | None = None
     poster_key: str | None = Field(default=None, max_length=300)
-    repo_url: str | None = Field(default=None, max_length=300)
+    # Required like the others (an empty box counts as missing); the DB column stays nullable for
+    # projects made before the repository became required.
+    repo_url: Annotated[
+        Annotated[str, StringConstraints(max_length=300)] | None, BeforeValidator(_blank_to_none)
+    ] = None
 
 
 class UploadRequest(BaseModel):

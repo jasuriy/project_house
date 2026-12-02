@@ -5,7 +5,9 @@ import { LogoMark } from "@/components/ui/icons";
 import { READY_PARTS } from "./sections";
 
 // The logo goes to the feed, as on every page (Bek, 2026-11-25); leaving the upload page empties the
-// form (D24). "Draft saved" is left out on purpose: nothing is saved before Render.
+// form (D24). The bar is sticky, so Render and the ready count stay in view whatever the screen height;
+// z-20 puts it over the page and under the choosers (z-30) and dialogs (z-40). "Draft saved" is left
+// out on purpose: nothing is saved before Render.
 export function EditorHeader({
   done,
   onRender,
@@ -21,7 +23,7 @@ export function EditorHeader({
   const left = READY_PARTS.filter((_, i) => done && !done[i]).map((p) => p.label);
   return (
     <>
-    <header className="bg-card shadow-[0_1px_0_var(--color-line)]">
+    <header className="sticky top-0 z-20 bg-card shadow-[0_1px_0_var(--color-line)]">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
           href="/"

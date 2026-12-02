@@ -110,7 +110,7 @@ REQUIRED_TEXT = [
     "status",
 ]
 REQUIRED_LISTS = ["languages", "tools", "deliverables"]
-REQUIRED_FIELDS = [*REQUIRED_TEXT, *REQUIRED_LISTS, "video"]
+REQUIRED_FIELDS = [*REQUIRED_TEXT, *REQUIRED_LISTS, "repo_url", "video"]
 
 LANGUAGES_GROUP = "Languages"
 OTHER_GROUP = "Other"

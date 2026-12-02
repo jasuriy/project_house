@@ -23,6 +23,7 @@ async def test_catalog_lists_choices_limits_and_tech(client: AsyncClient) -> Non
         "languages",
         "tools",
         "deliverables",
+        "repo_url",
         "video",
     ]
     assert body["text_limits"]["name"] == 80

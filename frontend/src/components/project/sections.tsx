@@ -28,8 +28,8 @@ import { labelOf, techRows, timeline } from "@/lib/catalog";
 import { ClampText } from "./clamp-text";
 import { DemoVideo } from "./demo-player";
 
-// The project page "D7" (decision D29): on the left the name card, the facts, Built with and the
-// repository; on the right the video, the author and the story. Server components: they only show
+// The project page "D7" (decision D29, L2 layout): on the left the name card, the facts and the
+// repository; on the right the video, the author, the story and Built with. Server components: they only show
 // data; the interactive parts (player, copy link, "more") are small client components.
 
 /** The logo, and on the right the account group when given (the sign-up and login pages have none). */
@@ -130,7 +130,7 @@ export function BuiltWith({ project, catalog }: { project: Project; catalog: Cat
   );
 }
 
-/** The repository preview (D18) in Get it running's former place; hidden without a repository (D25). */
+/** The repository preview (D18) in Get it running's former place; hidden for projects made before the repository was required. */
 export function RepoPreview({ project }: { project: Project }) {
   const repo = project.repo;
   if (!repo) return null;

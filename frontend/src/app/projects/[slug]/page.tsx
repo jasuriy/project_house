@@ -40,7 +40,7 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
   const [project, catalog] = await Promise.all([fetchPublishedProject(slug), fetchCatalog()]);
   if (!project) notFound();
 
-  // D7 (D29): details on the left, video on the right; the DOM follows the phone's order (PageGrid).
+  // D7 (D29, L2): details on the left, video, story and Built with on the right; the DOM follows the phone's order (PageGrid).
   return (
     <>
       <title>{`${project.name} - Prostagram`}</title>
@@ -53,13 +53,10 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
               <VideoFrame project={project} />
               <Byline owner={project.owner} link />
               <StoryCard project={project} />
+              <BuiltWith project={project} catalog={catalog} />
             </>
           }
-          rest={[
-            <FactsStrip key="facts" project={project} catalog={catalog} />,
-            <BuiltWith key="built" project={project} catalog={catalog} />,
-            <RepoPreview key="repo" project={project} />,
-          ]}
+          rest={[<FactsStrip key="facts" project={project} catalog={catalog} />, <RepoPreview key="repo" project={project} />]}
         />
       </main>
     </>

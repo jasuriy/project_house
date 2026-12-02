@@ -63,7 +63,7 @@ export function TagPicker({ id, label, values, onChange, options, allowCustom, m
                   type="button"
                   aria-label={`Remove ${option?.label ?? value}`}
                   onClick={() => remove(value)}
-                  className="tap relative inline-flex h-[20px] w-[20px] items-center justify-center rounded-full text-muted outline-none hover:bg-track hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
+                  className="tap relative inline-flex h-[20px] w-[20px] items-center justify-center rounded-full text-muted outline-none hover:bg-track hover:text-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary"
                 >
                   <X size={12} strokeWidth={2.2} aria-hidden="true" />
                 </button>

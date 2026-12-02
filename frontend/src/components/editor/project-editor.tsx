@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   video: "Add a demo video.",
   problem: "Say what the problem is.",
   outcome: "Say what changed.",
+  repo_url: "Link your GitHub repository.",
 };
 
 /**
@@ -70,11 +71,13 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
     console.error("READY_PARTS does not hold exactly the catalog's required_fields", catalog.required_fields);
   }
 
-  const missing = missingFields(catalog, state.form, state.video);
+  const missing = missingFields(catalog, state.form, state.video, state.repo);
   const done = READY_PARTS.map((part) => isComplete(part.fields, missing));
   const repoWaiting = repoPending(state);
-  // While the link is being checked the card shows "Checking", so no message then.
-  const repoError = showErrors && repoWaiting && !state.repoLinking ? "Press Link to check it, or clear the field." : null;
+  // While the link is being checked the card shows "Checking", so no message then. A typed but
+  // unchecked link also counts as missing; its own message wins over "Missing".
+  const repoError = showErrors && repoWaiting && !state.repoLinking ? "Press Link to check it." : null;
+  const repoMissing = showErrors && missing.has("repo_url") && !repoWaiting;
   const datesWrong = dateError(state.form);
   const errorFor = (field: string) => {
     if (field === "started_on") return datesWrong;
@@ -116,19 +119,20 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
   return (
     <EditorLayout header={<EditorHeader done={done} onRender={render} rendering={rendering} status={status} />}>
       <PageGrid
+        fill
         first={<IdentEditor {...props} />}
         media={
           <>
             <VideoSlot state={state} catalog={catalog} error={errorFor("video")} />
             {owner && <Byline owner={owner} />}
             <StoryEditor {...props} />
+            <BuiltEditor {...props} />
           </>
         }
         rest={[
           <FactsEditor key="facts" {...props} />,
-          <BuiltEditor key="built" {...props} />,
           <div key="repo" className="flex flex-col gap-gs">
-            <RepoEditor state={state} error={repoError} />
+            <RepoEditor state={state} error={repoError} missing={repoMissing} />
             {renderError && (
               <p role="alert" className="text-cap text-danger">
                 {renderError}
@@ -141,12 +145,25 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
   );
 }
 
-/** Header and page frame, shared by the editor and its loading state, so nothing jumps when data arrives. */
+/**
+ * Header and page frame, shared by the editor and its loading state, so nothing jumps when data arrives.
+ * The page is a flex column at least one screen high, so the grid (`fill`) can take what the header
+ * (and the notice under it) leaves, whatever its height.
+ */
 function EditorLayout({ header, children }: { header: ReactNode; children: ReactNode }) {
+  // The header is sticky (52px), so a field scrolled into view by focus() (a failed Render) or by Tab
+  // must stop below it, with its label: the document scrolls with a top margin while this page is open.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.scrollPaddingTop = "88px";
+    return () => {
+      root.style.removeProperty("scroll-padding-top");
+    };
+  }, []);
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       {header}
-      <main className="mx-auto max-w-[1920px] px-[16px] py-[16px] sm:px-[48px]">
+      <main className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col px-[16px] py-[16px] sm:px-[48px]">
         <h1 className="sr-only">Build your project page</h1>
         {children}
       </main>
@@ -159,15 +176,17 @@ export function EditorSkeleton() {
   return (
     <EditorLayout header={<EditorHeader />}>
       <PageGrid
+        fill
         first={block(213)}
         media={
           <>
-            <div className={`${card} aspect-video animate-pulse`} />
+            <div className={`${card} aspect-video animate-pulse desk:aspect-auto desk:min-h-[200px] desk:flex-1`} />
             {block(40)}
             {block(153)}
+            {block(137)}
           </>
         }
-        rest={[block(65), block(137), block(234)]}
+        rest={[block(65), block(234)]}
       />
     </EditorLayout>
   );

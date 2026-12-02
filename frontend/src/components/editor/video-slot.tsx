@@ -9,7 +9,11 @@ import { FormSection } from "@/components/ui/form";
 
 type Job = { fileName: string; size: number; phase: "preparing" | "uploading" | "finishing"; progress: number };
 
-const frame = "relative aspect-video w-full overflow-hidden rounded-[12px]";
+// One box for the empty slot, the progress and the picked video, so choosing a video never changes the
+// page height. From the desktop width it takes the height the column has left (at least 200px, at most
+// 16:9 of its width: 100cqw is the card's content width, see the card's container-type below); on
+// narrower screens it is 16:9.
+const frame = "relative aspect-video w-full overflow-hidden rounded-[12px] desk:aspect-auto desk:min-h-[200px] desk:flex-1 desk:max-h-[calc(100cqw*9/16)]";
 
 /**
  * The demo video in the project page's video frame: a dashed slot while empty, progress while
@@ -90,6 +94,7 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
       id="video-title"
       icon={CirclePlay}
       title="Demo video"
+      className="desk:flex-1 [container-type:inline-size]"
       aside={
         missing ? (
           <span id="video-error" className="inline-flex items-center gap-[4px] text-cap text-danger">
@@ -125,7 +130,7 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
             playsInline
             controls
             onEnded={(e) => e.currentTarget.load()}
-            className="h-full w-full object-contain"
+            className="absolute inset-0 h-full w-full object-contain"
             aria-label="Demo video preview"
           />
           <button

@@ -159,7 +159,7 @@ async def test_incomplete_project_is_refused_with_everything_missing(
     assert error["code"] == "project_incomplete"
     assert error["message"] == (
         "Missing: short_description, project_type, category, problem, outcome, "
-        "license, status, languages, tools, deliverables, video"
+        "license, status, languages, tools, deliverables, repo_url, video"
     )
     assert await row_count() == 0
     assert final_keys(storage) == []
@@ -238,20 +238,24 @@ async def test_project_without_a_valid_first_frame_is_saved_without_it(
     assert response.json()["video"]["poster_url"] is None
 
 
-async def test_project_without_a_repository_is_saved_without_one(
+async def test_project_without_a_repository_is_refused(
     client: AsyncClient, storage: FakeStorage
 ) -> None:
-    # The repository is optional (D25): no link, so GitHub is never asked (no routes are set).
+    # The repository is required: a missing, null or blank link is named in the answer. No GitHub
+    # routes are set, so a request that got as far as GitHub would fail with another error.
     payload = await reflex_payload(client, storage)
-    del payload["repo_url"]
+    absent = {k: v for k, v in payload.items() if k != "repo_url"}
 
-    response = await client.post("/api/v1/projects", json=payload)
+    for body in (absent, {**payload, "repo_url": None}, {**payload, "repo_url": "   "}):
+        response = await client.post("/api/v1/projects", json=body)
 
-    assert response.status_code == 201, response.text
-    body = response.json()
-    assert body["repo_url"] is None
-    assert body["repo"] is None
-    assert await row_count() == 1
+        assert response.status_code == 422, body
+        error = response.json()["error"]
+        assert error["code"] == "project_incomplete"
+        assert error["message"] == "Missing: repo_url"
+    assert await row_count() == 0
+    assert final_keys(storage) == []
+    assert payload["video"]["key"] in storage.files  # kept, so Render can be pressed again
 
 
 async def test_github_down_at_render_leaves_nothing_behind(
@@ -342,15 +346,20 @@ async def test_api_answers_are_never_cached(client: AsyncClient) -> None:
 
 
 async def test_feed_lists_newest_first_with_filters_and_search(
-    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+    client: AsyncClient,
+    storage: FakeStorage,
+    github_routes: GitHubRoutes,
+    reflex_repo: None,
+    reflex_readme: str,
 ) -> None:
+    github_routes.update(repo_routes("speech", "notes", reflex_readme))
     first = await client.post("/api/v1/projects", json=await reflex_payload(client, storage))
     second_payload = {
         **await reflex_payload(client, storage, poster=False),
         "name": "Speech 100% notes",
         "short_description": "Transcripts for Uzbek audio.",
         "category": "ai_ml",
-        "repo_url": None,
+        "repo_url": "https://github.com/speech/notes",
     }
     second = await client.post("/api/v1/projects", json=second_payload)
     assert first.status_code == second.status_code == 201

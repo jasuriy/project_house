@@ -30,9 +30,16 @@ function isBlank(value: unknown): boolean {
   return value === null || value === undefined;
 }
 
-export function missingFields(catalog: Catalog, form: ProjectForm, video: UploadedVideo | null): Set<string> {
+/** `video` and `repo` live outside the form values, so they are checked by presence. */
+export function missingFields(
+  catalog: Catalog,
+  form: ProjectForm,
+  video: UploadedVideo | null,
+  repo: LinkedRepo | null,
+): Set<string> {
+  const absent: Record<string, boolean> = { video: !video, repo_url: !repo };
   return new Set(
-    catalog.required_fields.filter((field) => (field === "video" ? !video : isBlank(form[field as FormField]))),
+    catalog.required_fields.filter((field) => absent[field] ?? isBlank(form[field as FormField])),
   );
 }
 
@@ -40,8 +47,8 @@ export function missingFields(catalog: Catalog, form: ProjectForm, video: Upload
 export const linkedRepoText = (repo: LinkedRepo | null) => repo?.snapshot.html_url.replace(/^https?:\/\//, "") ?? "";
 
 /**
- * The repository is optional (D25), but a link that is typed and not connected yet (or still
- * being checked) must not be dropped silently on Render.
+ * A link that is typed and not connected yet (or still being checked) must not be dropped silently
+ * on Render: the repository is required, so without it the project cannot be rendered anyway.
  */
 export function repoPending(state: ProjectFormState): boolean {
   if (state.repoLinking) return true;

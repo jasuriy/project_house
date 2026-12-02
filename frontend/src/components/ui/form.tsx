@@ -251,22 +251,27 @@ export function InlineCheck({ id, checked, onChange, children }: { id: string; c
   );
 }
 
-/** A form section: an icon in a soft circle, a title, an optional note on the right, then its fields. */
+/**
+ * A form section: an icon in a soft circle, a title, an optional note on the right, then its fields.
+ * `className`: extra classes for the card itself (the video card's growing height).
+ */
 export function FormSection({
   id,
   icon: Icon,
   title,
   aside,
+  className = "",
   children,
 }: {
   id: string;
   icon: Icon;
   title: string;
   aside?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-[16px] rounded-[16px] border border-line bg-card p-[20px] max-sm:p-[16px]">
+    <section aria-labelledby={id} className={`flex flex-col gap-[16px] rounded-[16px] border border-line bg-card p-[20px] max-sm:p-[16px] ${className}`}>
       <header className="flex items-center justify-between gap-[12px]">
         <h2 id={id} className="flex items-center gap-[10px] text-h font-semibold">
           <span aria-hidden="true" className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full bg-badge text-primary">
