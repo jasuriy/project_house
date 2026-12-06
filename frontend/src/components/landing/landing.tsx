@@ -1,9 +1,9 @@
 import { Play, Plus } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 import { LogoMark } from "@/components/ui/icons";
-import type { Choice } from "@/lib/api";
+import { fetchCatalog } from "@/lib/server-api";
 import builder from "./img/builder.jpg";
 import code from "./img/code.jpg";
 import hidden from "./img/hidden.jpg";
@@ -19,7 +19,7 @@ import team from "./img/team.jpg";
 import words from "./img/words.jpg";
 
 // The landing page (Bek, 2026-12-06; approved design: docs/design/landing/landing-approved.html).
-// Visitors who are not logged in see it at "/"; the feed lives at "/?view=grid" for them (see app/page.tsx).
+// Visitors who are not logged in see it at "/" (src/proxy.ts); the feed lives at "/?view=grid" for them.
 
 const SIGN_UP = "/signup?next=%2Fnew";
 const FEED = "/?view=grid";
@@ -87,7 +87,7 @@ const QUESTIONS = [
   ["Do people need an account to see my work?", "No. Anyone with the link can open it."],
 ];
 
-export function Landing({ categories }: { categories: Choice[] }) {
+export function Landing() {
   return (
     <div className="text-[17px] leading-[1.55] text-ink-2">
       <LandingHeader />
@@ -115,18 +115,10 @@ export function Landing({ categories }: { categories: Choice[] }) {
             <h2 className="text-section font-medium text-balance text-ink">
               What are you<Second>curious about?</Second>
             </h2>
-            <ul className="flex max-w-[1400px] flex-wrap justify-center gap-[12px]">
-              {categories.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/?category=${c.id}`}
-                    className="press inline-flex min-h-[clamp(48px,4.4vw,72px)] items-center rounded-full border border-seg-2 px-[clamp(20px,2.2vw,36px)] text-[clamp(17px,1.6vw,28px)] font-medium tracking-[-0.01em] text-ink outline-none transition-colors hover:bg-band hover:text-on-band focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
-                  >
-                    {c.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {/* The only part read from the API: the rest of the page is ready before any request. */}
+            <Suspense fallback={null}>
+              <CategoryPills />
+            </Suspense>
             <Link href={FEED} className={pillPrimary}>
               Browse all projects
             </Link>
@@ -137,6 +129,27 @@ export function Landing({ categories }: { categories: Choice[] }) {
       </main>
       <LandingFooter />
     </div>
+  );
+}
+
+/** Every catalog category as a link to the feed, except Other (the catch-all, not a field to be curious about). */
+async function CategoryPills() {
+  const { categories } = await fetchCatalog();
+  return (
+    <ul className="flex max-w-[1400px] flex-wrap justify-center gap-[12px]">
+      {categories
+        .filter((c) => c.id !== "other")
+        .map((c) => (
+          <li key={c.id}>
+            <Link
+              href={`/?category=${c.id}`}
+              className="press inline-flex min-h-[clamp(48px,4.4vw,72px)] items-center rounded-full border border-seg-2 px-[clamp(20px,2.2vw,36px)] text-[clamp(17px,1.6vw,28px)] font-medium tracking-[-0.01em] text-ink outline-none transition-colors hover:bg-band hover:text-on-band focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+            >
+              {c.label}
+            </Link>
+          </li>
+        ))}
+    </ul>
   );
 }
 
