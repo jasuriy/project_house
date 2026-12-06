@@ -1,9 +1,10 @@
-"""The projects table. One row is one published project; a row is written only on Render."""
+"""The projects table (one row is one published project, written only on Render) and the likes and
+saves people put on projects."""
 
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, ForeignKey, Text, false, func
+from sqlalchemy import BigInteger, ForeignKey, Index, Text, false, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -68,3 +69,27 @@ class Project(Base):
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class _Mark:
+    """One person's like or save on one project, at most once (the key is the pair). The database
+    removes it with either side (CASCADE): the admin deletes projects with a plain DELETE, which
+    skips ORM cascades."""
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Like(_Mark, Base):
+    __tablename__ = "likes"
+    # The key starts with user_id; counting a project's likes needs its own index.
+    __table_args__ = (Index("ix_likes_project_id", "project_id"),)
+
+
+class Save(_Mark, Base):
+    __tablename__ = "saves"

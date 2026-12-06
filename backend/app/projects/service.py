@@ -1,5 +1,5 @@
 """Business rules for projects: repo preview, creating a project on Render, and reading published
-projects.
+projects, with their likes and saves.
 
 Nothing is stored before Render (Bek, 2026-11-24): the form lives in the browser, files wait in
 R2's temporary folder `uploads/` (emptied by a bucket lifecycle rule after a day), and
@@ -8,10 +8,12 @@ never commit.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from slugify import slugify
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -21,9 +23,10 @@ from app.accounts.service import banner_url, photo_url
 from app.catalog import REQUIRED_LISTS, REQUIRED_TEXT
 from app.errors import AppError
 from app.github import GitHub, GitHubUnavailable, RepoSnapshot, parse_repo_url
-from app.projects.models import Project
+from app.projects.models import Like, Project, Save
 from app.projects.schemas import (
     Feed,
+    Marks,
     Owner,
     Profile,
     ProfileUser,
@@ -36,6 +39,9 @@ from app.storage import Storage
 from app.uploads import FILE_EXTENSIONS, TEMP_KEYS, checked_upload, delete_quietly
 
 FINAL_FOLDERS = {"video": "videos", "poster": "posters"}
+# A project just published has no likes yet.
+NEW_MARKS = Marks(like_count=0, liked_by_me=False, saved_by_me=False)
+MARK_TABLES = {"like": Like, "save": Save}
 # Apostrophes inside words (O'zbek) are dropped instead of becoming a hyphen.
 SLUG_REPLACEMENTS = [[mark, ""] for mark in ("'", "’", "ʻ", "ʼ", "`")]
 
@@ -67,12 +73,13 @@ def owner_out(user: User, storage: Storage) -> Owner:
     )
 
 
-def to_out(project: Project, storage: Storage) -> ProjectOut:
+def to_out(project: Project, storage: Storage, marks: Marks) -> ProjectOut:
     """The project as the API returns it, with fresh signed links to its files."""
-    computed = {"video", "repo", "owner"}
+    computed = {"video", "repo", "owner", *Marks.model_fields}
     columns = {f: getattr(project, f) for f in ProjectOut.model_fields if f not in computed}
     return ProjectOut(
         **columns,
+        **marks.model_dump(),
         video=video_out(project, storage),
         repo=project.repo_snapshot,
         owner=owner_out(project.owner, storage),
@@ -217,6 +224,14 @@ async def get_published(session: AsyncSession, slug: str) -> Project:
     return project
 
 
+async def get_project_out(
+    session: AsyncSession, storage: Storage, slug: str, viewer_id: uuid.UUID | None
+) -> ProjectOut:
+    project = await get_published(session, slug)
+    marks = await marks_for(session, [project.id], viewer_id)
+    return to_out(project, storage, marks[project.id])
+
+
 async def get_published_video(session: AsyncSession, storage: Storage, slug: str) -> VideoOut:
     video = video_out(await get_published(session, slug), storage)
     if video is None:
@@ -240,6 +255,7 @@ async def list_published(
     q: str | None,
     limit: int,
     owner_id: uuid.UUID | None = None,
+    viewer_id: uuid.UUID | None = None,
 ) -> Feed:
     """The newest projects first, optionally of one category and matching a search in the name,
     the short description or the technologies (case does not matter), or of one owner."""
@@ -259,18 +275,28 @@ async def list_published(
             )
         )
     projects = (await session.scalars(query)).all()
-    computed = {"poster_url", "preview_url", "owner"}
-    return Feed(
-        items=[
-            ProjectCard(
-                **{f: getattr(p, f) for f in ProjectCard.model_fields if f not in computed},
-                poster_url=storage.presign_get(p.poster_key) if p.poster_key else None,
-                preview_url=storage.presign_get(p.preview_key) if p.preview_key else None,
-                owner=owner_out(p.owner, storage),
-            )
-            for p in projects
-        ]
-    )
+    return Feed(items=await _cards(session, storage, projects, viewer_id))
+
+
+async def _cards(
+    session: AsyncSession,
+    storage: Storage,
+    projects: Sequence[Project],
+    viewer_id: uuid.UUID | None,
+) -> list[ProjectCard]:
+    """The feed's cards for these projects, with fresh signed links and the viewer's marks."""
+    marks = await marks_for(session, [p.id for p in projects], viewer_id)
+    computed = {"poster_url", "preview_url", "owner", *Marks.model_fields}
+    return [
+        ProjectCard(
+            **{f: getattr(p, f) for f in ProjectCard.model_fields if f not in computed},
+            **marks[p.id].model_dump(),
+            poster_url=storage.presign_get(p.poster_key) if p.poster_key else None,
+            preview_url=storage.presign_get(p.preview_key) if p.preview_key else None,
+            owner=owner_out(p.owner, storage),
+        )
+        for p in projects
+    ]
 
 
 # --- profile ------------------------------------------------------------------------------------
@@ -278,7 +304,9 @@ async def list_published(
 PROFILE_LIMIT = 96  # the feed's own maximum
 
 
-async def get_profile(session: AsyncSession, storage: Storage, username: str) -> Profile:
+async def get_profile(
+    session: AsyncSession, storage: Storage, username: str, viewer_id: uuid.UUID | None
+) -> Profile:
     """A person and their projects, newest first, as the same cards the feed shows. An old
     username of an account answers with that account's profile, which carries its current name."""
     name = username.lower()
@@ -289,7 +317,9 @@ async def get_profile(session: AsyncSession, storage: Storage, username: str) ->
         )
     if user is None:
         raise AppError(404, "user_not_found", "No one has this username")
-    feed = await list_published(session, storage, None, None, PROFILE_LIMIT, owner_id=user.id)
+    feed = await list_published(
+        session, storage, None, None, PROFILE_LIMIT, owner_id=user.id, viewer_id=viewer_id
+    )
     person = ProfileUser(
         username=user.username,
         display_name=user.display_name,
@@ -305,3 +335,67 @@ async def get_profile(session: AsyncSession, storage: Storage, username: str) ->
         joined=user.created_at.strftime("%Y-%m"),
     )
     return Profile(user=person, projects=feed.items)
+
+
+# --- likes and saves ----------------------------------------------------------------------------
+
+
+async def marks_for(
+    session: AsyncSession, project_ids: list[uuid.UUID], viewer_id: uuid.UUID | None
+) -> dict[uuid.UUID, Marks]:
+    """Like counts, and the viewer's own likes and saves, for these projects: three queries
+    whatever their number, one for a visitor."""
+    counted = select(Like.project_id, func.count()).where(Like.project_id.in_(project_ids))
+    counts = dict((await session.execute(counted.group_by(Like.project_id))).all())
+    liked: set[uuid.UUID] = set()
+    saved: set[uuid.UUID] = set()
+    if viewer_id:
+        liked = set(await session.scalars(_marked_by(Like, viewer_id, project_ids)))
+        saved = set(await session.scalars(_marked_by(Save, viewer_id, project_ids)))
+    return {
+        i: Marks(like_count=counts.get(i, 0), liked_by_me=i in liked, saved_by_me=i in saved)
+        for i in project_ids
+    }
+
+
+def _marked_by(
+    table: type[Like | Save], user_id: uuid.UUID, project_ids: list[uuid.UUID]
+) -> Select[tuple[uuid.UUID]]:
+    return select(table.project_id).where(
+        table.user_id == user_id, table.project_id.in_(project_ids)
+    )
+
+
+async def set_mark(
+    session: AsyncSession, slug: str, kind: str, user_id: uuid.UUID, on: bool
+) -> Marks:
+    """Likes or saves the project for the person (on), or takes it back. Doing either twice
+    changes nothing. The author may like their own project (Bek, 2026-12-06)."""
+    project_id = (await get_published(session, slug)).id
+    table = MARK_TABLES[kind]
+    if on:
+        row = {"user_id": user_id, "project_id": project_id}
+        await session.execute(insert(table).values(row).on_conflict_do_nothing())
+    else:
+        mine = (table.user_id == user_id) & (table.project_id == project_id)
+        await session.execute(delete(table).where(mine))
+    await session.commit()
+    return (await marks_for(session, [project_id], user_id))[project_id]
+
+
+async def list_marked(
+    session: AsyncSession, storage: Storage, kind: str, user_id: uuid.UUID
+) -> Feed:
+    """The projects the person liked or saved, the latest mark first. Only that person may ask
+    (the router reads them from the login)."""
+    table = MARK_TABLES[kind]
+    # shortcut: only the newest 96 marks, no paging; add paging when someone has more.
+    query = (
+        with_owner()
+        .join(table, table.project_id == Project.id)
+        .where(table.user_id == user_id)
+        .order_by(table.created_at.desc())
+        .limit(PROFILE_LIMIT)
+    )
+    projects = (await session.scalars(query)).all()
+    return Feed(items=await _cards(session, storage, projects, user_id))

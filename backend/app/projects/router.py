@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import catalog, uploads
-from app.accounts.dependencies import current_user
+from app.accounts.dependencies import current_user, optional_user
 from app.accounts.models import User
 from app.db import get_session
 from app.github import GitHub, RepoSnapshot, get_github
@@ -17,6 +17,7 @@ from app.previews import PreviewStarter, get_preview_starter, start_quietly
 from app.projects import service
 from app.projects.schemas import (
     Feed,
+    Marks,
     Profile,
     ProjectCreate,
     ProjectOut,
@@ -36,6 +37,9 @@ Previews = Annotated[PreviewStarter, Depends(get_preview_starter)]
 # Publishing needs an account (accounts step 3); reading stays open to everyone.
 Author = Annotated[User, Depends(current_user)]
 LOGGED_IN = [Depends(current_user)]
+# Reads also work for a visitor; a logged-in reader also learns what they liked and saved.
+Viewer = Annotated[User | None, Depends(optional_user)]
+MarkKind = Literal["like", "save"]
 UploadKind = Literal["video", "poster", "avatar", "banner"]
 Category = Literal[tuple(catalog.CATEGORIES)]  # type: ignore[valid-type]
 
@@ -67,24 +71,29 @@ async def create_project(
 ) -> ProjectOut:
     project = await service.create_project(session, storage, github, data, owner_id=author.id)
     await start_quietly(previews, project.id)  # the feed's short copy is made in the background
-    return service.to_out(project, storage)
+    return service.to_out(project, storage, service.NEW_MARKS)
 
 
 @router.get("/projects")
 async def list_projects(
     session: Session,
     storage: Files,
+    viewer: Viewer,
     category: Category | None = None,
     q: Annotated[str | None, Query(max_length=80)] = None,
     limit: Annotated[int, Query(ge=1, le=96)] = 48,
 ) -> Feed:
     """The feed: newest first; optionally one category and a search (name, description, stack)."""
-    return await service.list_published(session, storage, category, q, limit)
+    return await service.list_published(
+        session, storage, category, q, limit, viewer_id=viewer.id if viewer else None
+    )
 
 
 @router.get("/projects/by-slug/{slug}")
-async def get_published_project(slug: str, session: Session, storage: Files) -> ProjectOut:
-    return service.to_out(await service.get_published(session, slug), storage)
+async def get_published_project(
+    slug: str, session: Session, storage: Files, viewer: Viewer
+) -> ProjectOut:
+    return await service.get_project_out(session, storage, slug, viewer.id if viewer else None)
 
 
 @router.get("/projects/by-slug/{slug}/video")
@@ -98,7 +107,32 @@ async def get_video_links(slug: str, session: Session, storage: Files) -> VideoO
 
 @router.get("/users/{username}")
 async def get_profile(
-    username: Annotated[str, Path(max_length=30)], session: Session, storage: Files
+    username: Annotated[str, Path(max_length=30)], session: Session, storage: Files, viewer: Viewer
 ) -> Profile:
     """A person's public profile (/u/<username>) with their projects."""
-    return await service.get_profile(session, storage, username)
+    return await service.get_profile(session, storage, username, viewer.id if viewer else None)
+
+
+# --- likes and saves: only with an account ------------------------------------------------------
+
+
+@router.put("/projects/by-slug/{slug}/{kind}")
+async def add_mark(slug: str, kind: MarkKind, session: Session, person: Author) -> Marks:
+    return await service.set_mark(session, slug, kind, person.id, on=True)
+
+
+@router.delete("/projects/by-slug/{slug}/{kind}")
+async def remove_mark(slug: str, kind: MarkKind, session: Session, person: Author) -> Marks:
+    return await service.set_mark(session, slug, kind, person.id, on=False)
+
+
+@router.get("/me/likes")
+async def my_likes(session: Session, storage: Files, person: Author) -> Feed:
+    """What the person liked, for their own profile; no one else can ask for it."""
+    return await service.list_marked(session, storage, "like", person.id)
+
+
+@router.get("/me/saves")
+async def my_saves(session: Session, storage: Files, person: Author) -> Feed:
+    """What the person saved, for their own profile; no one else can ask for it."""
+    return await service.list_marked(session, storage, "save", person.id)

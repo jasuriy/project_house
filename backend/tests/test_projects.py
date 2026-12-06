@@ -382,6 +382,9 @@ async def test_feed_lists_newest_first_with_filters_and_search(
         "preview_url",
         "published_at",
         "owner",
+        "like_count",
+        "liked_by_me",
+        "saved_by_me",
     }
     assert feed[1]["owner"] == ADA  # public fields only: no email, no id
 

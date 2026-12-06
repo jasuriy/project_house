@@ -136,7 +136,16 @@ class Owner(BaseModel):
     avatar_url: str | None
 
 
-class ProjectOut(BaseModel):
+class Marks(BaseModel):
+    """Likes on a project, counted for everyone, and whether the person asking liked or saved it
+    (false for a visitor). How many people saved it is never shown."""
+
+    like_count: int
+    liked_by_me: bool
+    saved_by_me: bool
+
+
+class ProjectOut(Marks):
     id: uuid.UUID
     slug: str
     published_at: datetime
@@ -163,7 +172,7 @@ class ProjectOut(BaseModel):
     updated_at: datetime
 
 
-class ProjectCard(BaseModel):
+class ProjectCard(Marks):
     """One project in the feed: what its card shows, with fresh signed links to the first frame and
     to the short preview the card plays (None until the preview exists)."""
 
