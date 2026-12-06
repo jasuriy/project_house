@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignUpForm } from "@/components/account/auth-forms";
 import { AuthShell, SwitchLine } from "@/components/account/auth-shell";
+import photo from "@/components/account/img/signup.jpg";
 import { githubStart } from "@/lib/github";
 import { safeNext, withNext } from "@/lib/next-path";
 import { fetchCatalog, getAccount } from "@/lib/server-api";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Sign up - Prostagram" };
 // visitor is already logged in), so it sits inside a Suspense boundary (cacheComponents).
 export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
   return (
-    <AuthShell title="Sign up">
+    <AuthShell title="Sign up" line="One page for every project you make." photo={photo}>
       <Suspense fallback={null}>
         <SignUp searchParams={searchParams} />
       </Suspense>

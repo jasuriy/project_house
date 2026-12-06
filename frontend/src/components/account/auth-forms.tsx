@@ -141,9 +141,9 @@ function GitHubTop({ github, notice }: GitHubProps) {
 function FormCard({ onSubmit, pending, children }: { onSubmit: (e: FormEvent<HTMLFormElement>) => void; pending: boolean; children: ReactNode }) {
   // method="post": pressing Enter before the page's script has loaded would otherwise send the
   // fields, the password included, in the address (a GET). A POST to the page sends nothing anywhere else.
-  // Phone: no card (no border, radius or padding); the page's 16px sides frame the fields.
+  // Phone: no card (no border, radius or padding); the white sheet around it frames the fields.
   return (
-    <form method="post" noValidate onSubmit={onSubmit} aria-busy={pending || undefined} className={`${card} mt-[24px] flex flex-col gap-[16px] p-pi max-sm:rounded-none max-sm:border-0 max-sm:p-0`}>
+    <form method="post" noValidate onSubmit={onSubmit} aria-busy={pending || undefined} className={`${card} mt-[24px] flex flex-col gap-[16px] p-pi max-sm:mt-0 max-sm:rounded-none max-sm:border-0 max-sm:p-0`}>
       {children}
     </form>
   );
