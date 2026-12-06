@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
 import { FeedEmpty, FeedHeader, FeedToolbar, type FeedView, ProjectCardView } from "@/components/feed/feed";
 import { FeedList } from "@/components/feed/feed-list";
+import { Landing } from "@/components/landing/landing";
 import { fetchCatalog, fetchFeed, getAccount } from "@/lib/server-api";
 
-// Home: the feed of published projects (Bek, 2026-11-25). It is read on every request (new projects
+// Home: the feed of published projects (Bek, 2026-11-25), or the landing for a visitor (2026-12-06). It is read on every request (new projects
 // and fresh signed image links), so the data part sits inside a Suspense boundary; the header is in
 // it too, because its search box shows the current search.
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -25,9 +26,16 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const params = await searchParams;
-  // Started now, read only if the feed is empty (the header's group gets the same answer: cache()).
+  // The header's group gets the same answer (cache()).
   const account = getAccount();
   const catalog = await fetchCatalog();
+  // A visitor who is not logged in gets the landing at a bare "/". Any feed choice in the address shows
+  // the feed, even an empty one (an empty search sends ?q=); "/?view=grid" is the plain feed.
+  const feedChosen = ["category", "q", "view"].some((key) => params[key] !== undefined);
+  if (!feedChosen && (await account).state === "out") {
+    // "Other" is the catalog's catch-all, not a field to be curious about.
+    return <Landing categories={catalog.categories.filter((c) => c.id !== "other")} />;
+  }
   // An unknown category in the address is ignored rather than turned into an error page.
   const category = catalog.categories.some((c) => c.id === one(params.category)) ? one(params.category) : "";
   const q = one(params.q).slice(0, 80);

@@ -68,6 +68,14 @@
       transform: scaleX(1);
     }
   }
+
+  /* The landing's floating remarks rise into place once. */
+  --animate-drift: drift 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  @keyframes drift {
+    from {
+      transform: translateY(28px);
+    }
+  }
 }
 
 /* One type and spacing scale; on wide screens every role moves one step up the same scale. */
@@ -83,6 +91,18 @@
   --text-name: var(--fs-name); /* the name in the profile's identity column (narrower than a title) */
   --text-name--line-height: 1.15;
   --text-mono: var(--fs-mono);
+  /* The landing page (Bek, 2026-12-06): its headline, section headings, the two doors' headings, intro text. */
+  --text-hero: var(--fs-hero);
+  --text-hero--line-height: 0.98;
+  --text-hero--letter-spacing: -0.04em;
+  --text-section: var(--fs-section);
+  --text-section--line-height: 1.02;
+  --text-section--letter-spacing: -0.035em;
+  --text-door: var(--fs-door);
+  --text-door--line-height: 1.05;
+  --text-door--letter-spacing: -0.035em;
+  --text-lede: var(--fs-lede);
+  --text-lede--line-height: 1.5;
   --spacing-chip: var(--chip);
   --spacing-pc: var(--pc);
   --spacing-pi: var(--pi);
@@ -106,6 +126,28 @@
   --gi: 12px; /* gap inside a card */
   --gs: 12px; /* gap between cards in a column */
   --lf: 0.64; /* the video column's share of the width */
+  --fs-hero: 96px;
+  --fs-section: 72px;
+  --fs-door: 44px;
+  --fs-lede: 20px;
+}
+
+/* The landing's display sizes step down twice: below 1280px, and below 800px (its phone layout). */
+@media (width < 80rem) {
+  :root {
+    --fs-hero: 80px;
+    --fs-section: 56px;
+    --fs-door: 40px;
+  }
+}
+
+@media (width < 50rem) {
+  :root {
+    --fs-hero: 48px;
+    --fs-section: 40px;
+    --fs-door: 32px;
+    --fs-lede: 18px;
+  }
 }
 
 /* Phone: the same boundary as Tailwind's max-sm (width < 40rem). Body text is 16px so text fields do
@@ -134,6 +176,10 @@
     --gi: 16px;
     --gs: 16px;
     --lf: 0.58;
+    --fs-hero: 120px;
+    --fs-section: 88px;
+    --fs-door: 56px;
+    --fs-lede: 22px;
   }
 }
 

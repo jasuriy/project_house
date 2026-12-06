@@ -144,7 +144,7 @@ function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
       </span>
       <p className="text-h font-semibold">No projects yet</p>
       <Link
-        href="/"
+        href="/?view=grid"
         className="-mb-[10px] -mt-[6px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
       >
         See all projects

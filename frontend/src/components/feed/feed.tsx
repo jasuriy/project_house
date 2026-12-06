@@ -69,7 +69,7 @@ export function FeedHeader({
   );
 }
 
-/** Grid (the default, no `view` in the address) or List (`?view=list`). */
+/** Grid (the default: no `view`, or `?view=grid`) or List (`?view=list`). */
 export type FeedView = "grid" | "list";
 
 // The categories that fit one row beside the Grid / List switch stay in it; the rest wait under
@@ -92,7 +92,8 @@ export function FeedToolbar({ catalog, category, q, view }: { catalog: Catalog; 
     if (next) query.set("category", next);
     if (q) query.set("q", q);
     if (nextView === "list") query.set("view", "list");
-    return query.size ? `/?${query}` : "/";
+    // A bare "/" is the landing for visitors, so the plain feed is named.
+    return query.size ? `/?${query}` : "/?view=grid";
   };
   const tab = (active: boolean) =>
     "inline-flex h-[36px] shrink-0 items-center gap-[4px] whitespace-nowrap rounded-full px-[14px] text-[14px] outline-none transition-colors max-sm:h-[44px] " +
@@ -306,7 +307,7 @@ export function FeedEmpty({ filtered, addHref = "/new" }: { filtered: boolean; a
         {filtered ? "Try another category or a shorter search." : "Add the first one: a demo video, the story and the stack on one page."}
       </p>
       {filtered ? (
-        <Link href="/" className="text-[13px] font-semibold text-primary-strong underline-offset-4 hover:underline">
+        <Link href="/?view=grid" className="text-[13px] font-semibold text-primary-strong underline-offset-4 hover:underline">
           Clear filters
         </Link>
       ) : (

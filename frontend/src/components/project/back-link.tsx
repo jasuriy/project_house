@@ -83,8 +83,8 @@ const BACK_LOOK = {
  * The logo already goes home, so Back does what the logo cannot: it returns to the page the reader
  * came from (the feed with its category, search and scroll; a project; a profile). In every other
  * case (a shared link opened fresh, the upload page after Render, the login page, a browser without
- * the Navigation API) it is a plain link to the feed, or to `fallback` (the Edit profile page: your
- * own profile).
+ * the Navigation API) it is a plain link home (the feed, or the landing for a visitor), or to
+ * `fallback` (the Edit profile page: your own profile).
  */
 export function BackLink({ fallback = "/", variant = "page" }: { fallback?: string; variant?: keyof typeof BACK_LOOK }) {
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
