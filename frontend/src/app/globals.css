@@ -245,8 +245,15 @@ html:has([data-band="landing"]) {
 html:has([data-band="feed"]) {
   scroll-padding-top: 141px;
 }
+/* The same band without the category row (profile). */
+html:has([data-band="search"]) {
+  scroll-padding-top: 76px;
+}
 @media (width < 40rem) {
   html:has([data-band="feed"]) {
     scroll-padding-top: 201px;
+  }
+  html:has([data-band="search"]) {
+    scroll-padding-top: 132px;
   }
 }

@@ -33,7 +33,7 @@ export function FeedHeader({
     <>
     {/* One band box for both rows: two boxes meeting at a fractional y leave a light seam. It stays at
         the top while the page scrolls, the category row with it (Bek, 2026-12-07). */}
-    <div data-band="feed" className="sticky top-0 z-20 bg-band">
+    <div data-band={toolbar ? "feed" : "search"} className="sticky top-0 z-20 bg-band">
     <header>
       <div className="mx-auto grid min-h-[68px] max-w-[1920px] grid-cols-[1fr_minmax(0,560px)_1fr] items-center gap-[24px] px-[16px] sm:px-[48px] max-sm:grid-cols-[1fr_auto] max-sm:gap-y-[12px] max-sm:py-[12px]">
         <Link
