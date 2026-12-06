@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
 import { AutoHide } from "@/components/account/auto-hide";
 import { GitHubNotice } from "@/components/account/github-parts";
+import { SignedIn } from "@/components/feed/card-actions";
 import { FeedHeader, ProjectCardView } from "@/components/feed/feed";
 import { BackLink } from "@/components/project/back-link";
 import { ProfileHead } from "@/components/profile/profile-head";
 import { SavedNotice } from "@/components/profile/saved-notice";
 import { githubMessage, githubStart } from "@/lib/github";
-import { fetchCatalog, fetchProfile, getAccount } from "@/lib/server-api";
+import { fetchCatalog, fetchProfile, getAccount, signedIn } from "@/lib/server-api";
 
 // A person's profile (/u/<username>, design: docs/design/profile-details/profile-sidebar.html). Read
 // on every request (fresh signed poster links), so the part that reads it sits inside a Suspense
@@ -96,11 +97,13 @@ async function ProfileView({
             {projects.length === 0 ? (
               <ProfileEmpty isOwner={isOwner} />
             ) : (
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc">
-                {projects.map((project) => (
-                  <ProjectCardView key={project.slug} project={project} catalog={catalog} heading="h3" footer="date" />
-                ))}
-              </ul>
+              <SignedIn value={signedIn(account)}>
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-gc">
+                  {projects.map((project) => (
+                    <ProjectCardView key={project.slug} project={project} catalog={catalog} heading="h3" footer="date" />
+                  ))}
+                </ul>
+              </SignedIn>
             )}
           </div>
         </div>

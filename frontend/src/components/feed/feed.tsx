@@ -1,12 +1,13 @@
-import { Bookmark, ChevronDown, CirclePlay, Heart, LayoutGrid, List, Plus, Search } from "lucide-react";
+import { ChevronDown, CirclePlay, LayoutGrid, List, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { ExistingAccountNotice } from "@/components/account/existing-account-notice";
 import { card, Chip, primaryButton, TypeBadge } from "@/components/page/parts";
 import { LogoMark } from "@/components/ui/icons";
-import type { Catalog, ProjectCard } from "@/lib/api";
+import { type Catalog, marksOf, type ProjectCard } from "@/lib/api";
 import { fullDate, labelOf } from "@/lib/catalog";
+import { CardActions } from "./card-actions";
 import { FeedVideo } from "./feed-video";
 import { StackLine } from "./stack-line";
 
@@ -271,29 +272,9 @@ export function ProjectCardView({
             {fullDate(project.published_at)}
           </time>
         )}
-        <CardActions name={project.name ?? "this project"} />
+        <CardActions slug={project.slug} name={project.name ?? "this project"} marks={marksOf(project)} />
       </div>
     </li>
-  );
-}
-
-/**
- * Like and Save. They only show for now (Bek, 2026-11-25): pressing them changes nothing until accounts
- * exist. Thin outline icons, like the rest of the page; 36px targets, 44px on a phone.
- */
-export function CardActions({ name }: { name: string }) {
-  const button =
-    "tap relative inline-flex h-[36px] w-[36px] items-center justify-center rounded-full text-muted outline-none transition-colors " +
-    "hover:bg-page hover:text-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary";
-  return (
-    <div className="flex items-center gap-[2px]">
-      <button type="button" aria-label={`Like ${name}`} aria-pressed="false" className={button}>
-        <Heart size={18} strokeWidth={1.8} aria-hidden="true" />
-      </button>
-      <button type="button" aria-label={`Save ${name}`} aria-pressed="false" className={button}>
-        <Bookmark size={18} strokeWidth={1.8} aria-hidden="true" />
-      </button>
-    </div>
   );
 }
 

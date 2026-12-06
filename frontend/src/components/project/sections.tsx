@@ -163,7 +163,7 @@ export function VideoFrame({ project }: { project: Project }) {
  * Who published the project (on the upload page: who is about to). `link`: the name goes to their
  * profile; left out on the upload page, where leaving the page empties the form (D24).
  */
-export function Byline({ owner, link = false }: { owner: Owner; link?: boolean }) {
+export function Byline({ owner, link = false, actions }: { owner: Owner; link?: boolean; actions?: ReactNode }) {
   return (
     <div className="flex items-center gap-[12px]">
       <Avatar name={owner.display_name} src={owner.avatar_url} size={40} className="shadow-[0_0_0_2px_var(--color-page),0_0_0_4px_var(--color-sage-line)]" />
@@ -180,6 +180,7 @@ export function Byline({ owner, link = false }: { owner: Owner; link?: boolean }
         )}
         <small className="block text-cap font-normal text-muted">Author</small>
       </p>
+      {actions && <div className="ml-auto shrink-0">{actions}</div>}
     </div>
   );
 }

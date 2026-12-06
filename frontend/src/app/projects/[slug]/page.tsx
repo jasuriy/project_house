@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
+import { CardActions, SignedIn } from "@/components/feed/card-actions";
 import { PageGrid } from "@/components/page/parts";
 import { BackLink } from "@/components/project/back-link";
 import {
@@ -14,7 +15,8 @@ import {
   StoryCard,
   VideoFrame,
 } from "@/components/project/sections";
-import { fetchCatalog, fetchPublishedProject } from "@/lib/server-api";
+import { marksOf } from "@/lib/api";
+import { fetchCatalog, fetchPublishedProject, getAccount, signedIn } from "@/lib/server-api";
 
 // The link preview (og tags) LinkedIn, Telegram and others draw when the address is shared. Read per
 // request like the page, so the poster's signed link (one hour) is fresh when the preview service fetches it.
@@ -55,7 +57,7 @@ export default function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
 
 async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [project, catalog] = await Promise.all([fetchPublishedProject(slug), fetchCatalog()]);
+  const [project, catalog, account] = await Promise.all([fetchPublishedProject(slug), fetchCatalog(), getAccount()]);
   if (!project) notFound();
 
   // D7 (D29, L2): details on the left, video, story and Built with on the right; the DOM follows the phone's order (PageGrid).
@@ -67,7 +69,13 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
         media={
           <>
             <VideoFrame project={project} />
-            <Byline owner={project.owner} link />
+            <SignedIn value={signedIn(account)}>
+              <Byline
+                owner={project.owner}
+                link
+                actions={<CardActions slug={project.slug} name={project.name ?? "this project"} marks={marksOf(project)} size="page" />}
+              />
+            </SignedIn>
             <StoryCard project={project} />
             <BuiltWith project={project} catalog={catalog} />
           </>

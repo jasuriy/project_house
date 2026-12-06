@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { AccountNav } from "@/components/account/account-nav";
 import { FeedEmpty, FeedHeader, FeedToolbar, type FeedView, ProjectCardView } from "@/components/feed/feed";
+import { SignedIn } from "@/components/feed/card-actions";
 import { FeedList } from "@/components/feed/feed-list";
-import { fetchCatalog, fetchFeed, getAccount } from "@/lib/server-api";
+import { fetchCatalog, fetchFeed, getAccount, signedIn } from "@/lib/server-api";
 
 // Home: the feed of published projects (Bek, 2026-11-25). It is read on every request (new projects
 // and fresh signed image links), so the data part sits inside a Suspense boundary; the header is in
@@ -48,6 +49,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
         }
       />
       {/* pt-[24px]: the gap that used to sit between the toolbar (now in the band) and the list. */}
+      <SignedIn value={signedIn(await account)}>
       <main className="mx-auto flex max-w-[1920px] flex-col gap-[24px] px-[16px] pb-[48px] pt-[24px] sm:px-[48px]">
         <h1 className="sr-only">Projects</h1>
         {projects.length === 0 ? (
@@ -65,6 +67,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           </ul>
         )}
       </main>
+      </SignedIn>
     </>
   );
 }

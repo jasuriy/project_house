@@ -2,9 +2,9 @@ import { CirclePlay } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/account/avatar";
 import { card, Chip, TypeBadge } from "@/components/page/parts";
-import type { Catalog, ProjectCard } from "@/lib/api";
+import { type Catalog, marksOf, type ProjectCard } from "@/lib/api";
 import { labelOf } from "@/lib/catalog";
-import { CardActions } from "./feed";
+import { CardActions } from "./card-actions";
 
 // The feed's List view (Bek, 2026-12-01): the same projects as the grid, newest first, one row each,
 // in two groups by publish date. A row is first frame | name, status, description, tags, author |
@@ -110,8 +110,9 @@ function ProjectRow({ project, catalog }: { project: ProjectCard; catalog: Catal
           </span>
         </p>
       )}
-      <div className="relative z-10 max-sm:hidden">
-        <CardActions name={project.name ?? "this project"} />
+      {/* Phone: under the text, its heart lined up with the text's left edge (Bek, 2026-12-07). */}
+      <div className="relative z-10 max-sm:col-start-2 max-sm:-ml-[8px]">
+        <CardActions slug={project.slug} name={project.name ?? "this project"} marks={marksOf(project)} />
       </div>
     </li>
   );

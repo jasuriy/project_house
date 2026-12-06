@@ -6,8 +6,13 @@ import type { AdminProject, AdminUser, Catalog, Me, Profile, Project, ProjectCar
 // the server, so there is no browser and no cross-origin question.
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
 
-async function get<T>(path: string): Promise<T | null> {
-  const response = await fetch(`${API_URL}/api/v1${path}`, { cache: "no-store" });
+/**
+ * `asReader`: send the login cookie, so the answer says what this person liked and saved. Reading
+ * cookies is request data: such callers must sit inside <Suspense>.
+ */
+async function get<T>(path: string, asReader = false): Promise<T | null> {
+  const cookie = asReader ? await loginCookie() : null;
+  const response = await fetch(`${API_URL}/api/v1${path}`, { cache: "no-store", headers: cookie ? { Cookie: cookie } : undefined });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`API ${path} answered ${response.status}`);
   return (await response.json()) as T;
@@ -15,10 +20,10 @@ async function get<T>(path: string): Promise<T | null> {
 
 /** A published project by its address, or null when there is none. */
 export const fetchPublishedProject = (slug: string) =>
-  get<Project>(`/projects/by-slug/${encodeURIComponent(slug)}`);
+  get<Project>(`/projects/by-slug/${encodeURIComponent(slug)}`, true);
 
 /** A person's profile with their projects, or null when no one has this username. */
-export const fetchProfile = (username: string) => get<Profile>(`/users/${encodeURIComponent(username)}`);
+export const fetchProfile = (username: string) => get<Profile>(`/users/${encodeURIComponent(username)}`, true);
 
 export async function fetchCatalog(): Promise<Catalog> {
   const catalog = await get<Catalog>("/catalog");
@@ -31,12 +36,15 @@ export async function fetchFeed(filters: { category?: string; q?: string }): Pro
   const query = new URLSearchParams();
   if (filters.category) query.set("category", filters.category);
   if (filters.q) query.set("q", filters.q);
-  const feed = await get<{ items: ProjectCard[] }>(`/projects${query.size ? `?${query}` : ""}`);
+  const feed = await get<{ items: ProjectCard[] }>(`/projects${query.size ? `?${query}` : ""}`, true);
   return feed?.items ?? [];
 }
 
 /** Who is looking at the page. "unknown" when the API could not say (never shown as logged out). */
 export type Account = { state: "in"; me: Me } | { state: "out" } | { state: "unknown" };
+
+/** For Like and Save (SignedIn): yes, no, or null when the API could not say. */
+export const signedIn = (account: Account) => (account.state === "unknown" ? null : account.state === "in");
 
 /**
  * The Cookie header that carries the login, or null when there is no usable login cookie. Only a

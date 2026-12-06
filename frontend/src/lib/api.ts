@@ -65,10 +65,15 @@ export type Video = {
   duration_seconds: number | null;
 };
 
+/** Likes on a project (counted for everyone) and whether the reader liked or saved it (false for a visitor). */
+export type Marks = { like_count: number; liked_by_me: boolean; saved_by_me: boolean };
+/** Only the marks of a card or project: what a client component is handed, not the whole object. */
+export const marksOf = ({ like_count, liked_by_me, saved_by_me }: Marks): Marks => ({ like_count, liked_by_me, saved_by_me });
+
 /** Who published a project, as everyone sees them (no email). */
 export type Owner = { username: string; display_name: string; avatar_url: string | null };
 
-export type Project = ProjectForm & {
+export type Project = ProjectForm & Marks & {
   id: string;
   slug: string;
   published_at: string;
@@ -81,7 +86,7 @@ export type Project = ProjectForm & {
 };
 
 /** One project in the feed (GET /projects): what its card shows. */
-export type ProjectCard = {
+export type ProjectCard = Marks & {
   slug: string;
   name: string | null;
   short_description: string | null;
@@ -236,4 +241,7 @@ export const api = {
   // Admin page: from the browser, so the API's Origin check sees this site.
   deleteAdminUser: (id: string) => request<null>(`/admin/users/${id}`, { method: "DELETE" }),
   deleteAdminProject: (id: string) => request<null>(`/admin/projects/${id}`, { method: "DELETE" }),
+  // Like or Save (on), or take it back; the answer is the project's marks after the change.
+  mark: (slug: string, kind: "like" | "save", on: boolean) =>
+    request<Marks>(`/projects/by-slug/${encodeURIComponent(slug)}/${kind}`, { method: on ? "PUT" : "DELETE" }),
 };
