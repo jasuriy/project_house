@@ -159,7 +159,7 @@ function LandingHeader() {
     "inline-flex h-[44px] items-center rounded-full px-[16px] text-[15px] outline-none transition-colors hover:bg-on-band/10 " +
     "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action";
   return (
-    <header className="bg-band text-on-band">
+    <header data-band="landing" className="sticky top-0 z-20 bg-band text-on-band">
       <div className={`${wrap} grid min-h-[68px] grid-cols-[1fr_auto_1fr] items-center gap-[16px] max-lg:grid-cols-[1fr_auto]`}>
         <Link
           href="/"

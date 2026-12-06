@@ -232,3 +232,21 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
+
+/* The band at the top stays in place (sticky, data-band): a jump to an anchor or to a focused field
+   stops below it instead of under it. Heights measured on the build, plus 8px of air; the feed's band
+   wraps to three rows on a phone. */
+html:has([data-band="site"]) {
+  scroll-padding-top: 60px;
+}
+html:has([data-band="landing"]) {
+  scroll-padding-top: 76px;
+}
+html:has([data-band="feed"]) {
+  scroll-padding-top: 141px;
+}
+@media (width < 40rem) {
+  html:has([data-band="feed"]) {
+    scroll-padding-top: 201px;
+  }
+}

@@ -36,7 +36,7 @@ import { DemoVideo } from "./demo-player";
 export function SiteHeader({ account }: { account?: ReactNode }) {
   return (
     <>
-    <header className="bg-band">
+    <header data-band="site" className="sticky top-0 z-20 bg-band">
       <div className="mx-auto flex h-[52px] max-w-[1920px] items-center justify-between gap-[16px] px-[16px] sm:px-[48px]">
         <Link
           href="/"
