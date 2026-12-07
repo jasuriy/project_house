@@ -1,4 +1,5 @@
 import { CirclePlay, LayoutGrid, Plus } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -21,6 +22,14 @@ import { fetchCatalog, fetchMine, fetchProfile, getAccount, signedIn } from "@/l
 // and the projects, 48px apart. Row 1 is Back beside the "Projects" heading, both 32px tall, so they
 // share a line; row 2 is the person beside the cards. The DOM order (notice, Back, person, heading,
 // cards) is the reading order the page stacks in below desk.
+// The tab title comes from here, not from a <title> in the page: Next keeps pages you left alive but
+// hidden, so in-page titles pile up and the first one wins (after a tab switch it was "Prostagram").
+// The page asks for the same profile, and Next makes one request of the two.
+export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
+  const profile = await fetchProfile((await params).username);
+  return profile ? { title: `${profile.user.display_name} (@${profile.user.username}) - Prostagram` } : {};
+}
+
 export default function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
   return (
     <div className="min-h-screen">
@@ -66,7 +75,6 @@ async function ProfileView({
   const connectHref = isOwner && catalog.github_sign_in ? githubStart(`/u/${user.username}`, "connect") : null;
   return (
     <>
-      <title>{`${user.display_name} (@${user.username}) - Prostagram`}</title>
       <FeedHeader
         account={
           <Suspense fallback={null}>
@@ -95,9 +103,11 @@ async function ProfileView({
             <BackLink variant="row" />
           </div>
           {/* From desk the column stays while the cards scroll (Bek, 2026-12-07): below the 68px band
-              plus 24px, with its own scroll when taller than the screen. The 8px padding, cancelled by
-              the margin, keeps focus outlines inside that scroll box (it would clip them). */}
-          <div className="desk:sticky desk:top-[84px] desk:col-start-1 desk:row-start-2 desk:-m-[8px] desk:max-h-[calc(100dvh-100px)] desk:overflow-y-auto desk:p-[8px]">
+              plus 24px, with its own scroll (no scrollbar drawn) when taller than the screen. The 8px
+              padding, cancelled by the margin, keeps focus outlines inside that scroll box (it would clip
+              them). 124px = the 84px top + main's 48px bottom padding - the 8px margin: any taller and,
+              at the end of the page, the column is pushed up under the band. */}
+          <div className="desk:sticky desk:top-[84px] desk:col-start-1 desk:row-start-2 desk:-m-[8px] desk:max-h-[calc(100dvh-124px)] desk:overflow-y-auto desk:p-[8px] desk:[scrollbar-width:none]">
             <ProfileHead user={user} isOwner={isOwner} connectHref={connectHref} />
           </div>
           {isOwner ? (
@@ -106,7 +116,7 @@ async function ProfileView({
             <h2 className="flex h-[32px] items-center gap-[8px] text-h font-semibold max-desk:mt-[16px] desk:col-start-2 desk:row-start-1">
               <LayoutGrid size={18} strokeWidth={2} aria-hidden="true" className="shrink-0 text-primary" />
               Projects
-              {projects.length > 0 && <span className="text-body font-medium text-muted">{projects.length}</span>}
+              {projects.length > 0 && <span className="text-body font-medium text-muted">{countOf(projects)}</span>}
             </h2>
           )}
           <div className="min-w-0 desk:col-start-2 desk:row-start-2">
@@ -150,7 +160,8 @@ const countOf = (list: ProjectCard[]) => (list.length >= 96 ? "96+" : String(lis
 /**
  * The owner's Projects / Liked / Saved, in place of the "Projects" heading and at its height (32px),
  * so row 1 still lines up with Back. Links with their own address: a reload or a shared link opens
- * the same list. 44px touch areas on a phone (`tap`).
+ * the same list. A switch keeps the scroll position (a phone would jump back to the top). 44px touch
+ * areas on a phone (`tap`).
  */
 function ProfileTabs({ username, current, lists }: { username: string; current: Tab; lists: Record<Tab, ProjectCard[] | null> }) {
   return (
@@ -165,6 +176,7 @@ function ProfileTabs({ username, current, lists }: { username: string; current: 
           <Link
             key={key}
             href={key === "projects" ? `/u/${username}` : `/u/${username}?tab=${key}`}
+            scroll={false}
             aria-current={key === current ? "page" : undefined}
             className="tap relative -mb-px inline-flex items-center gap-[8px] border-b-2 border-transparent text-h font-semibold text-muted outline-none transition-colors hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
           >
@@ -184,7 +196,7 @@ function MarkedEmpty({ kind }: { kind: "liked" | "saved" }) {
     <div className={`${card} flex flex-col items-center gap-[8px] px-[24px] py-[48px] text-center`}>
       <p className="text-h font-semibold">{kind === "liked" ? "Nothing liked yet" : "Nothing saved yet"}</p>
       <p className="max-w-[420px] text-body text-balance text-muted">
-        {kind === "liked" ? "Press the heart on a project to keep it here." : "Press Save on a project to keep it here."} Only you
+        {kind === "liked" ? "Press the heart on a project to keep it here." : "Press the bookmark on a project to keep it here."} Only you
         can see this list.
       </p>
       <Link
