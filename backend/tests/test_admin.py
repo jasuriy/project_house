@@ -421,8 +421,8 @@ async def test_deleting_a_user_removes_everything_of_theirs_and_frees_the_userna
     bob_id = await account_id(bob)
     first = ["videos/a/video.mp4", "posters/a/poster.jpg", "previews/a/preview.mp4"]
     second = ["videos/b/video.mp4", "posters/b/poster.jpg"]
-    images = ["avatars/bob.png", "banners/bob.png"]
-    store(storage, *first, *second, *images, "videos/ada/video.mp4", "avatars/ada.png")
+    photo = "avatars/bob.png"
+    store(storage, *first, *second, photo, "videos/ada/video.mp4", "avatars/ada.png")
     await add_project(
         bob_id, "first", video_key=first[0], poster_key=first[1], preview_key=first[2]
     )
@@ -430,7 +430,7 @@ async def test_deleting_a_user_removes_everything_of_theirs_and_frees_the_userna
     await add_project(admin, "adas", video_key="videos/ada/video.mp4")
     async with SessionFactory() as db:
         user = await db.get(User, uuid.UUID(bob_id))
-        user.avatar_key, user.banner_key = images
+        user.avatar_key = photo
         await db.commit()
     assert (await bob.get("/api/v1/auth/me")).status_code == 200
 
@@ -447,7 +447,7 @@ async def test_deleting_a_user_removes_everything_of_theirs_and_frees_the_userna
     # Only ada's account and project are left, with her files.
     assert await count(User) == 1
     assert await count(Project) == 1
-    assert sorted(storage.deleted) == sorted([*first, *second, *images])
+    assert sorted(storage.deleted) == sorted([*first, *second, photo])
     assert sorted(storage.files) == ["avatars/ada.png", "videos/ada/video.mp4"]
     assert (await bob.get("/api/v1/auth/me")).status_code == 401  # the old login is dead
     await bob.aclose()

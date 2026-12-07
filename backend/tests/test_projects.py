@@ -475,7 +475,6 @@ async def test_profile_shows_the_person_and_only_their_projects(
         "username",
         "display_name",
         "avatar_url",
-        "banner_url",
         "github_login",
         "headline",
         "bio",

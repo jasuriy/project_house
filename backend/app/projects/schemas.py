@@ -198,7 +198,6 @@ class ProfileUser(Owner):
     """The person on a profile page (/u/<username>): public fields only, no email, no id, and only
     the month they joined ("2026-03"), not the moment they signed up."""
 
-    banner_url: str | None  # signed link, or None without a banner
     github_login: str | None
     headline: str | None
     bio: str | None

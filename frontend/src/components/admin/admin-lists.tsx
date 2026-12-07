@@ -262,7 +262,7 @@ export function AdminLists({
                 {target.user.project_count === 1 ? "project, with its video and images" : "projects, with their video and images"}
               </li>
             )}
-            <li>the photo and the banner</li>
+            <li>the profile photo</li>
             <li>the username @{target.user.username} becomes free for anyone</li>
           </ul>
         </ConfirmDialog>

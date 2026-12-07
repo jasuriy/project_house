@@ -40,7 +40,7 @@ LOGGED_IN = [Depends(current_user)]
 # Reads also work for a visitor; a logged-in reader also learns what they liked and saved.
 Viewer = Annotated[User | None, Depends(optional_user)]
 MarkKind = Literal["like", "save"]
-UploadKind = Literal["video", "poster", "avatar", "banner"]
+UploadKind = Literal["video", "poster", "avatar"]
 Category = Literal[tuple(catalog.CATEGORIES)]  # type: ignore[valid-type]
 
 

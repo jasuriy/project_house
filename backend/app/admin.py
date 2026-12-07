@@ -123,10 +123,8 @@ async def delete_project(project_id: uuid.UUID, session: DbSession, storage: Fil
 async def delete_user(user_id: uuid.UUID, admin: Admin, session: DbSession, storage: Files) -> None:
     if user_id == admin.id:
         raise AppError(409, "cannot_delete_self", "The admin cannot delete their own account")
-    images = (
-        await session.execute(select(User.avatar_key, User.banner_key).where(User.id == user_id))
-    ).one_or_none()
-    if images is None:
+    photo = (await session.execute(select(User.avatar_key).where(User.id == user_id))).one_or_none()
+    if photo is None:
         raise AppError(404, "not_found", "No such user")
 
     # One transaction. Projects go first (they reference their owner with RESTRICT); deleting the
@@ -135,7 +133,7 @@ async def delete_user(user_id: uuid.UUID, admin: Admin, session: DbSession, stor
     project_keys = await session.execute(
         delete(Project).where(Project.owner_id == user_id).returning(*PROJECT_FILE_KEYS)
     )
-    keys = [key for row in project_keys for key in row] + list(images)
+    keys = [key for row in project_keys for key in row] + list(photo)
     await session.execute(delete(User).where(User.id == user_id))
     await session.commit()
     await delete_quietly(storage, _kept(keys))

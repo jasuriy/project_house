@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.accounts.models import User, Username
-from app.accounts.service import banner_url, photo_url
+from app.accounts.service import photo_url
 from app.catalog import REQUIRED_LISTS, REQUIRED_TEXT
 from app.errors import AppError
 from app.github import GitHub, GitHubUnavailable, RepoSnapshot, parse_repo_url
@@ -324,7 +324,6 @@ async def get_profile(
         username=user.username,
         display_name=user.display_name,
         avatar_url=photo_url(user, storage),
-        banner_url=banner_url(user, storage),
         github_login=user.github_login,
         headline=user.headline,
         bio=user.bio,

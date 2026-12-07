@@ -94,21 +94,15 @@ def photo_url(user: User, storage: Storage) -> str | None:
     return storage.presign_get(user.avatar_key) if user.avatar_key else user.avatar_url
 
 
-def banner_url(user: User, storage: Storage) -> str | None:
-    return storage.presign_get(user.banner_key) if user.banner_key else None
-
-
 def me_out(user: User, storage: Storage) -> Me:
-    """The logged-in person as their own browser sees them, with signed links to their images."""
-    computed = {"avatar_url", "banner_url"}
+    """The logged-in person as their own browser sees them, with a signed link to their photo."""
     return Me(
-        **{f: getattr(user, f) for f in Me.model_fields if f not in computed},
+        **{f: getattr(user, f) for f in Me.model_fields if f != "avatar_url"},
         avatar_url=photo_url(user, storage),
-        banner_url=banner_url(user, storage),
     )
 
 
-IMAGE_FORM_KEYS = {"photo_upload", "photo_remove", "banner_upload", "banner_remove"}
+IMAGE_FORM_KEYS = {"photo_upload", "photo_remove"}
 
 
 async def _lasting_copy(
@@ -133,37 +127,27 @@ async def update_profile(
     """Saves the whole Edit profile form on the logged-in person's own row. A changed username is
     claimed in the usernames table in the same transaction (see _change_username).
 
-    A new photo or banner arrives as the key of a temporary upload: it is checked, copied to a
-    lasting key and the key column is set. Once the save is committed the replaced or removed
-    lasting files are deleted; if the save fails, the new copies are deleted instead. The
-    temporary files stay (R2's lifecycle rule removes them), so the form can be sent again."""
+    A new photo arrives as the key of a temporary upload: it is checked, copied to a lasting key
+    and the key column is set. Once the save is committed the replaced or removed lasting file is
+    deleted; if the save fails, the new copy is deleted instead. The temporary file stays (R2's
+    lifecycle rule removes it), so the form can be sent again."""
     # Plain values: a failed flush rolls the session back, which expires `user`.
-    old_avatar, old_banner = user.avatar_key, user.banner_key
+    old_avatar = user.avatar_key
 
-    # All checked before the first copy, so a refused banner never leaves a copied photo behind.
-    picked: dict[str, tuple[str, StoredFile]] = {}
-    for kind, field, temporary_key in (
-        ("avatar", "photo_upload", data.photo_upload),
-        ("banner", "banner_upload", data.banner_upload),
-    ):
-        if temporary_key is None:
-            continue
-        stored = await checked_upload(storage, kind, temporary_key)
+    picked: tuple[str, StoredFile] | None = None
+    if data.photo_upload is not None:
+        stored = await checked_upload(storage, "avatar", data.photo_upload)
         if stored is None:
             raise AppError(
                 422,
                 "upload_missing",
-                f"{field}: the image is missing or not allowed, upload it again",
+                "photo_upload: the image is missing or not allowed, upload it again",
             )
-        picked[kind] = (temporary_key, stored)
+        picked = (data.photo_upload, stored)
 
     copies: list[str] = []
     try:
-        new_keys = {
-            kind: await _lasting_copy(storage, kind, key, stored, copies)
-            for kind, (key, stored) in picked.items()
-        }
-        new_avatar, new_banner = new_keys.get("avatar"), new_keys.get("banner")
+        new_avatar = await _lasting_copy(storage, "avatar", *picked, copies) if picked else None
 
         for field, value in data.model_dump(exclude={"username", *IMAGE_FORM_KEYS}).items():
             setattr(user, field, value)
@@ -172,10 +156,6 @@ async def update_profile(
         elif data.photo_remove:
             # The GitHub photo goes too, so the letter shows, as designed.
             user.avatar_key = user.avatar_url = None
-        if new_banner:
-            user.banner_key = new_banner
-        elif data.banner_remove:
-            user.banner_key = None
         if data.username is not None and data.username != user.username:
             await _change_username(session, user, data.username)
         await session.commit()
@@ -186,7 +166,6 @@ async def update_profile(
     # Only after the try: once committed, the new files must never be deleted. Only keys are
     # deleted, never avatar_url (a GitHub address).
     replaced = [old_avatar] if old_avatar and (new_avatar or data.photo_remove) else []
-    replaced += [old_banner] if old_banner and (new_banner or data.banner_remove) else []
     await delete_quietly(storage, replaced)
     return user
 

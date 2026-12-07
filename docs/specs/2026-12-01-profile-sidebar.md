@@ -65,8 +65,11 @@ Design reference: `docs/design/profile-details/profile-sidebar.html` (copy of th
 
 ## Not changed (DEFERRED)
 
-- Backend: the banner API fields, the `banner_key` column and the banner upload kind stay. A banner
-  already saved stays in R2, unseen. Removing them is its own task (migration + R2 cleanup).
+- Done 2026-12-07 (Bek: "ishlatilmay qolgan banner maydonlari"): the banner API fields, the banner
+  upload kind and the frontend banner types are gone; migration 0012 drops `users.banner_key`. Old
+  forms that still send `banner_*` are not refused (unknown fields are dropped). Deploy order: push,
+  `modal deploy`, then migration 0012 once only the new backend answers, then the R2 `banners/`
+  prefix is deleted by hand.
 - `docs/design/profile-details/edit.html` still draws the banner field.
 - Tablet (640-1099) links stay 32px tall (44px only below 640). An 18-letter word in a name still
   breaks mid-word in the 320px desk column (not below desk). "Log in" wraps at 768. The phone header

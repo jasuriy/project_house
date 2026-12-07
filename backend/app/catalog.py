@@ -88,13 +88,12 @@ MAX_LANGUAGES = 7
 MAX_TOOLS = 5
 
 # What may be uploaded. "video" is the demo video, "poster" its first frame (a still image);
-# "avatar" and "banner" are the profile photo and banner. No SVG: it can carry script.
+# "avatar" is the profile photo. No SVG: it can carry script.
 _PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 UPLOAD_RULES = {
     "video": {"content_types": ["video/mp4", "video/webm"], "max_bytes": 300 * 1024 * 1024},
     "poster": {"content_types": ["image/jpeg"], "max_bytes": 2 * 1024 * 1024},
     "avatar": {"content_types": _PROFILE_IMAGE_TYPES, "max_bytes": 5 * 1024 * 1024},
-    "banner": {"content_types": _PROFILE_IMAGE_TYPES, "max_bytes": 10 * 1024 * 1024},
 }
 
 # What a project needs before it can be rendered. The browser shows the checklist from this list

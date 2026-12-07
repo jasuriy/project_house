@@ -1,5 +1,5 @@
 """Temporary uploads, shared by everything that takes a file from the browser (the upload page's
-video and first frame, the profile photo and banner).
+video and first frame, the profile photo).
 
 The browser asks for a signed link and sends the file straight to R2's temporary folder `uploads/`
 (emptied by a bucket lifecycle rule after a day); the code that keeps the file checks the key, then
@@ -29,7 +29,6 @@ TEMP_KEYS = {
     "video": re.compile(r"^uploads/[0-9a-f]{32}/video\.(mp4|webm)$"),
     "poster": re.compile(r"^uploads/[0-9a-f]{32}/poster\.jpg$"),
     "avatar": re.compile(r"^uploads/[0-9a-f]{32}/avatar\.(jpg|png|webp)$"),
-    "banner": re.compile(r"^uploads/[0-9a-f]{32}/banner\.(jpg|png|webp)$"),
 }
 
 
