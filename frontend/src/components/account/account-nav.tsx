@@ -1,12 +1,9 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { headerAddButton, headerPrimaryButton } from "@/components/page/parts";
+import { headerAddButton } from "@/components/page/parts";
 import { getAccount } from "@/lib/server-api";
 import { AccountMenu } from "./account-menu";
-
-const quietButton =
-  "inline-flex h-[40px] items-center rounded-[8px] px-[14px] text-[13px] font-semibold text-on-band outline-none transition-colors hover:bg-on-band/10 " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-action max-sm:h-[44px]";
+import { AuthLinks } from "./auth-links";
 
 /**
  * The right end of the header (accounts step 2): Log in and Sign up for a visitor; Add project and
@@ -22,14 +19,7 @@ export async function AccountNav({ showAdd = true, showMenu = true }: { showAdd?
   return (
     <nav aria-label="Account" className="flex items-center gap-[12px]">
       {account.state === "out" ? (
-        <>
-          <Link href="/login" className={quietButton}>
-            Log in
-          </Link>
-          <Link href="/signup" className={headerPrimaryButton}>
-            Sign up
-          </Link>
-        </>
+        <AuthLinks />
       ) : (
         <>
           {showAdd && (
