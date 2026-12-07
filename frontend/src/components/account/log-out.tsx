@@ -5,8 +5,9 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 
 /**
- * Logging out: the request, then a full page load (the header is drawn on the server and must show
- * the real state). `leaving` is true from the click on; a second click does nothing.
+ * Logging out: the request, then a full load of "/", which is the landing once the cookie is gone
+ * (Bek, 2026-12-07: staying on your own profile as a visitor was awkward). `leaving` is true from
+ * the click on; a second click does nothing.
  */
 export function useLogOut() {
   const [leaving, setLeaving] = useState(false);
@@ -16,9 +17,11 @@ export function useLogOut() {
     try {
       await api.logOut();
     } catch {
-      // Not logged out (no answer): the reload below shows that truthfully.
+      // Not logged out (no answer): "/" then shows the feed, still logged in, which is the truth.
     }
-    window.location.reload();
+    // A full load on purpose: router.push would keep the client cache of pages drawn as logged in.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/");
   };
   return { leaving, logOut };
 }
