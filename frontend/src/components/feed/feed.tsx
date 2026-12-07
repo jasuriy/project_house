@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/account/avatar";
 import { ExistingAccountNotice } from "@/components/account/existing-account-notice";
-import { card, Chip, primaryButton, TypeBadge } from "@/components/page/parts";
+import { card, Chip, primaryButton, textLink, TypeBadge } from "@/components/page/parts";
 import { LogoMark } from "@/components/ui/icons";
 import { type Catalog, marksOf, type ProjectCard } from "@/lib/api";
 import { fullDate, labelOf } from "@/lib/catalog";
@@ -289,7 +289,7 @@ export function FeedEmpty({ filtered, addHref = "/new" }: { filtered: boolean; a
         {filtered ? "Try another category or a shorter search." : "Add the first one: a demo video, the story and the stack on one page."}
       </p>
       {filtered ? (
-        <Link href="/?view=grid" className="text-[13px] font-semibold text-primary-strong underline-offset-4 hover:underline">
+        <Link href="/?view=grid" className={`${textLink} -my-[6px]`}>
           Clear filters
         </Link>
       ) : (

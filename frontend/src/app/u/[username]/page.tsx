@@ -1,4 +1,4 @@
-import { CirclePlay, LayoutGrid, Plus } from "lucide-react";
+import { Bookmark, CirclePlay, Heart, LayoutGrid, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -12,7 +12,7 @@ import { BackLink } from "@/components/project/back-link";
 import { ProfileHead } from "@/components/profile/profile-head";
 import { SavedNotice } from "@/components/profile/saved-notice";
 import type { ProjectCard } from "@/lib/api";
-import { card } from "@/components/page/parts";
+import { textLink } from "@/components/page/parts";
 import { githubMessage, githubStart } from "@/lib/github";
 import { fetchCatalog, fetchMine, fetchProfile, getAccount, signedIn } from "@/lib/server-api";
 import { shareMetadata } from "@/lib/share-metadata";
@@ -166,7 +166,8 @@ const countOf = (list: ProjectCard[]) => (list.length >= 96 ? "96+" : String(lis
 
 /**
  * The owner's Projects / Liked / Saved, in place of the "Projects" heading and at its height (32px),
- * so row 1 still lines up with Back. Links with their own address: a reload or a shared link opens
+ * so row 1 still lines up with Back. The current link's line is drawn by ::after over the row's rule
+ * (a border would bend with the rounded focus ring, which matches Back's). Links with their own address: a reload or a shared link opens
  * the same list. A switch keeps the scroll position (a phone would jump back to the top). 44px touch
  * areas on a phone (`tap`).
  */
@@ -185,7 +186,7 @@ function ProfileTabs({ username, current, lists }: { username: string; current: 
             href={key === "projects" ? `/u/${username}` : `/u/${username}?tab=${key}`}
             scroll={false}
             aria-current={key === current ? "page" : undefined}
-            className="tap relative -mb-px inline-flex items-center gap-[8px] border-b-2 border-transparent text-h font-semibold text-muted outline-none transition-colors hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
+            className="tap relative inline-flex items-center gap-[8px] rounded-[8px] text-h font-semibold text-muted outline-none transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] hover:text-ink aria-[current=page]:text-ink aria-[current=page]:after:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
           >
             {key === "projects" && <LayoutGrid size={16} strokeWidth={2} aria-hidden="true" className="shrink-0" />}
             {label}
@@ -197,19 +198,25 @@ function ProfileTabs({ username, current, lists }: { username: string; current: 
   );
 }
 
-/** Nothing liked or saved yet: what fills the list, who sees it, and the way to the projects. */
+// Every empty list on a profile: a dashed box across the projects column (the dashed frame the upload
+// page uses for "nothing here yet") with a round mark on top.
+const emptyBox = "flex w-full flex-col items-center rounded-[16px] border-2 border-dashed bg-card px-[24px] py-[56px] text-center";
+const emptyMark = "mb-[16px] inline-flex size-[56px] items-center justify-center rounded-full bg-badge text-primary";
+
+/** Nothing liked or saved yet: the button's own icon, what fills the list, who sees it, the way to the projects. */
 function MarkedEmpty({ kind }: { kind: "liked" | "saved" }) {
+  const liked = kind === "liked";
   return (
-    <div className={`${card} flex flex-col items-center gap-[8px] px-[24px] py-[48px] text-center`}>
-      <p className="text-h font-semibold">{kind === "liked" ? "Nothing liked yet" : "Nothing saved yet"}</p>
-      <p className="max-w-[420px] text-body text-balance text-muted">
-        {kind === "liked" ? "Press the heart on a project to keep it here." : "Press the bookmark on a project to keep it here."} Only you
-        can see this list.
+    <div className={`${emptyBox} border-field-line`}>
+      <span aria-hidden="true" className={emptyMark}>
+        {liked ? <Heart size={26} strokeWidth={2} /> : <Bookmark size={26} strokeWidth={2} />}
+      </span>
+      <p className="text-h font-semibold">{liked ? "Nothing liked yet" : "Nothing saved yet"}</p>
+      <p className="mt-[4px] max-w-[420px] text-body text-balance text-muted">
+        {liked ? "Press the heart on a project to keep it here." : "Press the bookmark on a project to keep it here."} Only you can
+        see this list.
       </p>
-      <Link
-        href="/?view=grid"
-        className="-mb-[10px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
-      >
+      <Link href="/?view=grid" className={`${textLink} -mb-[10px] mt-[2px]`}>
         Browse projects
       </Link>
     </div>
@@ -217,24 +224,21 @@ function MarkedEmpty({ kind }: { kind: "liked" | "saved" }) {
 }
 
 /**
- * No projects yet: a dashed box across the whole projects column (the dashed frame the upload page
- * uses for "nothing here yet"). The name is not repeated: it is beside the box. The owner's box is
+ * No projects yet. The name is not repeated: it is beside the box. The owner's box is
  * the way to add one, worded for a first project (the header's Add project is the same action, so
  * the box is not a second "Add project" button); a visitor's says there is nothing yet and offers
  * all projects. The icon is the cards' own "no poster" mark.
  */
 function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
-  const box = "flex w-full flex-col items-center rounded-[16px] border-2 border-dashed px-[24px] py-[56px] text-center";
-  const mark = "mb-[16px] inline-flex size-[56px] items-center justify-center rounded-full bg-badge text-primary";
   if (isOwner) {
     return (
       <Link
         href="/new"
-        className={`${box} border-dash bg-card outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
+        className={`${emptyBox} border-dash outline-none transition-colors hover:border-primary hover:bg-page focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary`}
         aria-labelledby="empty-title"
         aria-describedby="empty-text"
       >
-        <span aria-hidden="true" className={mark}>
+        <span aria-hidden="true" className={emptyMark}>
           <Plus size={26} strokeWidth={2} />
         </span>
         <span id="empty-title" className="text-h font-semibold text-ink">Add your first project</span>
@@ -245,16 +249,13 @@ function ProfileEmpty({ isOwner }: { isOwner: boolean }) {
     );
   }
   return (
-    <div className={`${box} border-field-line`}>
-      <span aria-hidden="true" className={mark}>
+    <div className={`${emptyBox} border-field-line`}>
+      <span aria-hidden="true" className={emptyMark}>
         <CirclePlay size={26} strokeWidth={2} />
       </span>
       <p className="text-h font-semibold">No projects yet</p>
-      <Link
-        href="/?view=grid"
-        className="-mb-[10px] -mt-[6px] inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary"
-      >
-        See all projects
+      <Link href="/?view=grid" className={`${textLink} -mb-[10px] -mt-[6px]`}>
+        Browse projects
       </Link>
     </div>
   );

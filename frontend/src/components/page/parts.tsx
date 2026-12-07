@@ -24,6 +24,9 @@ import { previewEntries } from "@/lib/repo";
 // looks exactly like the page it produces (decision D29).
 
 export const card = "rounded-[16px] border border-line bg-card";
+/** A text link with a 44px touch area (Browse projects, Clear filters); underlined on hover. */
+export const textLink =
+  "inline-flex min-h-[44px] items-center rounded-[8px] px-[12px] text-body font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 /** The look the primary buttons share, without size or glow. `outline-solid`: Tailwind 4's `outline-none`
  * sets the style to none, so without it the focus ring would not be drawn. `press`: see globals.css. */
 const primaryBase =
