@@ -31,8 +31,9 @@ import {
 // - Save sends the whole form (the username only when it was changed). On success the page goes to the profile at the username the server
 //   returned, with router.replace, so Back does not return to a form holding the old values.
 // - Photo: a picked file is checked, then drawn again in the browser (that drops its metadata) and
-//   shown from memory. Save waits for a file still being drawn, uploads the new file to R2 (the
-//   button already says "Saving..." and the image buttons are off), then sends its temporary key
+//   shown from memory; a spinner covers the photo while it is drawn and while it uploads. Save waits
+//   for a file still being drawn, uploads the new file to R2 (the button says "Uploading photo N%",
+//   then "Saving...", and the image buttons are off), then sends its temporary key
 //   with the form, or photo_remove; an unchanged photo sends nothing. A file dropped on the page is
 //   ignored (the browser would open it). A key stays in state, so a save refused for another reason
 //   (a taken username) sends it again without uploading again; a key the server says is missing is
@@ -132,6 +133,8 @@ export function EditProfileForm({
   const pattern = new RegExp(rules.pattern);
   const images = { photo: useImageChange(me.avatar_url) };
   const [imageNote, setImageNote] = useState<Partial<Record<ImageId, ImageNote | null>>>({});
+  const [drawing, setDrawing] = useState<Partial<Record<ImageId, boolean>>>({}); // a pick being prepared
+  const [uploaded, setUploaded] = useState<number | null>(null); // the upload's fraction while Save sends a file
   const accept = imageRules.avatar.content_types.join(",");
 
   const checkName = (name: string) => (name.trim() ? null : "Enter your name.");
@@ -189,8 +192,11 @@ export function EditProfileForm({
       return true;
     })();
     preparing.current[id] = job;
+    setDrawing((d) => ({ ...d, [id]: true }));
     void job.then(() => {
-      if (preparing.current[id] === job) delete preparing.current[id];
+      if (preparing.current[id] !== job) return; // a newer pick is still being prepared
+      delete preparing.current[id];
+      setDrawing((d) => ({ ...d, [id]: false }));
     });
   };
   const removeImage = (id: ImageId) => () => {
@@ -211,10 +217,15 @@ export function EditProfileForm({
     if (change.type === "remove") return { remove: true };
     if (change.key) return { upload: change.key };
     const { blob } = change;
-    const ticket = await api.uploadUrl(IMAGE_KIND[id], { content_type: blob.type, size: blob.size });
-    await putWithProgress(ticket.upload_url, blob, ticket.headers, () => undefined);
-    images[id].setKey(ticket.key);
-    return { upload: ticket.key };
+    setUploaded(0);
+    try {
+      const ticket = await api.uploadUrl(IMAGE_KIND[id], { content_type: blob.type, size: blob.size });
+      await putWithProgress(ticket.upload_url, blob, ticket.headers, setUploaded);
+      images[id].setKey(ticket.key);
+      return { upload: ticket.key };
+    } finally {
+      setUploaded(null);
+    }
   };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -324,6 +335,7 @@ export function EditProfileForm({
             <PhotoField
               name={me.display_name}
               src={images.photo.src}
+              busy={!!drawing.photo || uploaded !== null}
               accept={accept}
               disabled={pending}
               message={imageNote.photo ?? null}
@@ -492,7 +504,7 @@ export function EditProfileForm({
           screen, so Save is always in reach and the message (inside the bar) stays visible. */}
       <div className="mt-[24px] flex flex-col items-start gap-[12px] max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:m-0 max-sm:items-stretch max-sm:bg-card max-sm:px-[16px] max-sm:pt-[12px] max-sm:pb-[calc(12px+env(safe-area-inset-bottom))] max-sm:shadow-[0_-1px_0_var(--color-line)]">
         <FormAlert key={attempt} message={alert} />
-        <SubmitButton pending={pending} label="Save changes" pendingLabel="Saving..." className="w-auto px-[24px] max-sm:w-full" />
+        <SubmitButton pending={pending} label="Save changes" pendingLabel={uploaded === null ? "Saving..." : `Uploading photo ${Math.round(uploaded * 100)}%`} className="w-auto px-[24px] max-sm:w-full" />
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Upload } from "lucide-react";
+import { LoaderCircle, Upload } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/account/avatar";
 import type { Catalog } from "@/lib/api";
@@ -168,15 +168,32 @@ function Group({ id, label, children }: { id: ImageId; label: string; children: 
 const describedBy = (id: ImageId, message: ImageNote | null) => `${id}-${message ? "message" : "hint"}`;
 const UploadIcon = () => <Upload size={16} strokeWidth={2} aria-hidden="true" />;
 
-/** The 72px photo (or the letter), Change / Upload photo, and Remove while there is a photo. */
-export function PhotoField({ name, src, accept, disabled, message, onFile, onRemove }: FieldProps & { name: string; src: string | null }) {
+/** The 72px photo (or the letter), Change / Upload photo, and Remove while there is a photo. `busy`: a
+ * picked file is being prepared or uploaded, so a spinner covers the photo. */
+export function PhotoField({
+  name,
+  src,
+  busy,
+  accept,
+  disabled,
+  message,
+  onFile,
+  onRemove,
+}: FieldProps & { name: string; src: string | null; busy: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <Group id="photo" label="Photo">
       <FileInput inputRef={inputRef} accept={accept} onFile={onFile} />
       <div className="flex items-center gap-[16px] max-sm:gap-[12px]">
         {/* The ring is drawn 4px outside the photo; the margin keeps it inside the card. */}
-        <Avatar name={name} src={src} size={72} className="m-[4px] shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_var(--color-sage-line)]" />
+        <span className="relative shrink-0">
+          <Avatar name={name} src={src} size={72} className="m-[4px] shadow-[0_0_0_2px_var(--color-card),0_0_0_4px_var(--color-sage-line)]" />
+          {busy && (
+            <span aria-hidden="true" className="absolute inset-[4px] flex items-center justify-center rounded-full bg-ink/55 text-white">
+              <LoaderCircle size={28} strokeWidth={2.5} className="animate-spin motion-reduce:animate-none" />
+            </span>
+          )}
+        </span>
         <div className="min-w-0">
           {/* One line on a phone (343px holds both buttons). */}
           <div className="flex flex-wrap items-center gap-[8px] max-sm:flex-nowrap">
