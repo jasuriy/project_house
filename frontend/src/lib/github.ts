@@ -12,7 +12,11 @@ export function githubStart(next: string, mode: "login" | "signup" | "connect" =
 // The API sends only these codes (no free text in addresses); anything else shows nothing.
 const MESSAGES: Record<string, { text: string; ok?: boolean }> = {
   connected: { text: "GitHub connected. You can now log in with GitHub too.", ok: true },
-  email_taken: { text: "This email already has an account. Log in with your password, then connect GitHub on your profile." },
+  // The account with this email may already be connected to another GitHub account; then its profile
+  // offers no Connect GitHub, so the text names both ways in.
+  email_taken: {
+    text: "This email already has an account. Log in with your password, or with the GitHub account connected to it. An account without GitHub can connect it on its profile.",
+  },
   no_email: { text: "Your GitHub account has no verified email. Add one on GitHub, or sign up with email." },
   in_use: { text: "This GitHub account is already connected to another Prostagram account." },
   session_changed: { text: "You were logged out while GitHub was open. Log in and try again." },
