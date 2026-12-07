@@ -15,6 +15,7 @@ import type { ProjectCard } from "@/lib/api";
 import { card } from "@/components/page/parts";
 import { githubMessage, githubStart } from "@/lib/github";
 import { fetchCatalog, fetchMine, fetchProfile, getAccount, signedIn } from "@/lib/server-api";
+import { shareMetadata } from "@/lib/share-metadata";
 
 // A person's profile (/u/<username>, design: docs/design/profile-details/profile-sidebar.html). Read
 // on every request (fresh signed poster links), so the part that reads it sits inside a Suspense
@@ -27,7 +28,13 @@ import { fetchCatalog, fetchMine, fetchProfile, getAccount, signedIn } from "@/l
 // The page asks for the same profile, and Next makes one request of the two.
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const profile = await fetchProfile((await params).username);
-  return profile ? { title: `${profile.user.display_name} (@${profile.user.username}) - Prostagram` } : {};
+  if (!profile) return {};
+  const { user } = profile;
+  return shareMetadata(
+    `${user.display_name} (@${user.username}) - Prostagram`,
+    user.headline || user.bio || `Projects by ${user.display_name} on Prostagram.`,
+    user.avatar_url ? { url: user.avatar_url, large: false } : undefined,
+  );
 }
 
 export default function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {

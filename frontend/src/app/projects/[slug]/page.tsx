@@ -17,6 +17,7 @@ import {
 } from "@/components/project/sections";
 import { marksOf } from "@/lib/api";
 import { fetchCatalog, fetchPublishedProject, getAccount, signedIn } from "@/lib/server-api";
+import { shareMetadata } from "@/lib/share-metadata";
 
 // The link preview (og tags) LinkedIn, Telegram and others draw when the address is shared. Read per
 // request like the page, so the poster's signed link (one hour) is fresh when the preview service fetches it.
@@ -24,15 +25,12 @@ import { fetchCatalog, fetchPublishedProject, getAccount, signedIn } from "@/lib
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const project = await fetchPublishedProject((await params).slug);
   if (!project) return {};
-  const title = `${project.name} - Prostagram`;
-  const description = project.short_description ?? undefined;
   const poster = project.video?.poster_url;
-  return {
-    title,
-    description,
-    openGraph: { title, description, siteName: "Prostagram", type: "website", images: poster ? [poster] : undefined },
-    twitter: { card: poster ? "summary_large_image" : "summary", title, description, images: poster ? [poster] : undefined },
-  };
+  return shareMetadata(
+    `${project.name} - Prostagram`,
+    project.short_description ?? undefined,
+    poster ? { url: poster, large: true } : undefined,
+  );
 }
 
 // The project is read on every request and never cached: it carries signed video links that
