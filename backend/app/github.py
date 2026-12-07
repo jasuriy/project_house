@@ -9,13 +9,17 @@ from datetime import UTC, datetime
 from functools import lru_cache
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 
 from app.config import get_settings
 
 REPO_URL = re.compile(
     r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100}?)(?:\.git)?/?$"
 )
+USER_LINK = re.compile(
+    r"^(?:@|(?:https?://)?(?:www\.)?github\.com/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})/?(?:[?#].*)?$"
+)
+LANGUAGE_BYTES = TypeAdapter(dict[str, int])
 README_PREVIEW_LINES = 10
 MAX_ENTRIES = 100
 
@@ -35,6 +39,28 @@ class RepoSnapshot(BaseModel):
     fetched_at: datetime
 
 
+class RepoFacts(BaseModel):
+    """What the autofill suggestions need from the repo record (not stored with the project)."""
+
+    name: str
+    description: str | None
+    license: str | None  # SPDX id, e.g. "MIT"
+    topics: list[str]
+    archived: bool
+    created_at: datetime
+    languages: dict[str, int]  # name -> bytes
+
+
+class GitHubUser(BaseModel):
+    login: str
+    name: str | None = None
+    bio: str | None = None
+    company: str | None = None
+    location: str | None = None
+    email: str | None = None
+    avatar_url: str | None = None
+
+
 class GitHubUnavailable(Exception):
     """GitHub did not answer normally (network error, rate limit, server error)."""
 
@@ -43,6 +69,12 @@ def parse_repo_url(url: str) -> tuple[str, str] | None:
     """'https://github.com/owner/repo' -> ('owner', 'repo'); anything else -> None."""
     match = REPO_URL.match(url.strip())
     return (match.group(1), match.group(2)) if match else None
+
+
+def parse_user_login(text: str) -> str | None:
+    """'octocat', '@octocat' or 'https://github.com/octocat' -> 'octocat'; anything else -> None."""
+    match = USER_LINK.match(text.strip())
+    return match.group(1) if match else None
 
 
 def readme_preview(text: str) -> list[str]:
@@ -71,15 +103,36 @@ class GitHub:
             self.headers["Authorization"] = f"Bearer {token}"
         self.transport = transport  # tests pass a fake transport; None means the real network
 
-    async def fetch_snapshot(self, owner: str, repo: str) -> RepoSnapshot | None:
-        """The repo's preview, or None when it does not exist or is not public."""
-        async with httpx.AsyncClient(
+    def _client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
             base_url="https://api.github.com",
             headers=self.headers,
             transport=self.transport,
             timeout=10,
             follow_redirects=True,  # a renamed repo answers 301 to its new address
-        ) as client:
+        )
+
+    async def fetch_snapshot(self, owner: str, repo: str) -> RepoSnapshot | None:
+        """The repo's preview, or None when it does not exist or is not public."""
+        read = await self._read(owner, repo, with_languages=False)
+        return read[0] if read else None
+
+    async def fetch_preview(self, owner: str, repo: str) -> tuple[RepoSnapshot, RepoFacts] | None:
+        """The same preview plus the facts the suggestions come from (one more request)."""
+        read = await self._read(owner, repo, with_languages=True)
+        assert read is None or read[1] is not None  # with_languages=True always builds the facts
+        return read
+
+    async def fetch_user(self, login: str) -> GitHubUser | None:
+        """The public GitHub account, or None when there is none."""
+        async with self._client() as client:
+            response = await self._get(client, f"/users/{login}")
+        return GitHubUser.model_validate(response.json()) if response is not None else None
+
+    async def _read(
+        self, owner: str, repo: str, with_languages: bool
+    ) -> tuple[RepoSnapshot, RepoFacts | None] | None:
+        async with self._client() as client:
             info = await self._get(client, f"/repos/{owner}/{repo}")
             if info is None or info.json()["private"]:
                 return None
@@ -90,6 +143,14 @@ class GitHub:
                 f"/repos/{full_name}/readme",
                 headers={"Accept": "application/vnd.github.raw"},
             )
+            languages: dict[str, int] = {}
+            if with_languages:
+                try:  # optional: a bad /languages answer must not break a working Link
+                    found = await self._get(client, f"/repos/{full_name}/languages")
+                    if found is not None:
+                        languages = LANGUAGE_BYTES.validate_python(found.json())
+                except (GitHubUnavailable, ValueError):  # not JSON, or not {name: bytes}
+                    pass
 
         data = info.json()
         entries = [
@@ -97,7 +158,7 @@ class GitHub:
             for item in (contents.json() if contents is not None else [])
         ]
         entries.sort(key=lambda e: (e.type != "dir", e.name.lower()))  # folders first, like GitHub
-        return RepoSnapshot(
+        snapshot = RepoSnapshot(
             full_name=data["full_name"],
             html_url=data["html_url"],
             description=data["description"],
@@ -106,6 +167,20 @@ class GitHub:
             readme_lines=readme_preview(readme.text) if readme is not None else [],
             fetched_at=datetime.now(UTC),
         )
+        facts = (
+            RepoFacts(
+                name=data["name"],
+                description=data["description"],
+                license=(data.get("license") or {}).get("spdx_id"),
+                topics=data.get("topics") or [],
+                archived=data["archived"],
+                created_at=data["created_at"],
+                languages=languages,
+            )
+            if with_languages
+            else None
+        )
+        return snapshot, facts
 
     @staticmethod
     async def _get(

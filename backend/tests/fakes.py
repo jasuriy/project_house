@@ -50,10 +50,13 @@ class FakeStorage:
 GitHubRoutes = dict[str, httpx.Response]
 
 
-def fake_github(routes: GitHubRoutes) -> GitHub:
-    """A real GitHub client whose requests are answered from `routes` (path -> response)."""
+def fake_github(routes: GitHubRoutes, requested: list[str] | None = None) -> GitHub:
+    """A real GitHub client whose requests are answered from `routes` (path -> response); every
+    requested path is appended to `requested` when given."""
 
     def answer(request: httpx.Request) -> httpx.Response:
+        if requested is not None:
+            requested.append(request.url.path)
         return routes.get(request.url.path, httpx.Response(404))
 
     return GitHub(transport=httpx.MockTransport(answer))
@@ -66,11 +69,16 @@ def repo_routes(owner: str, repo: str, readme: str, private: bool = False) -> Gi
         base: httpx.Response(
             200,
             json={
+                "name": repo,
                 "full_name": f"{owner}/{repo}",
                 "html_url": f"https://github.com/{owner}/{repo}",
                 "description": "Web apps in pure Python.",
                 "default_branch": "main",
                 "private": private,
+                "license": {"spdx_id": "MIT"},
+                "topics": ["nextjs", "python"],
+                "archived": False,
+                "created_at": "2024-03-14T10:00:00Z",
             },
         ),
         f"{base}/contents": httpx.Response(
@@ -83,4 +91,12 @@ def repo_routes(owner: str, repo: str, readme: str, private: bool = False) -> Gi
             ],
         ),
         f"{base}/readme": httpx.Response(200, text=readme),
+        f"{base}/languages": httpx.Response(
+            200, json={"Python": 9000, "Jupyter Notebook": 50000, "Shell": 100, "TypeScript": 3000}
+        ),
     }
+
+
+def user_routes(login: str, **fields: str | None) -> GitHubRoutes:
+    """GitHub's answer for one account; `fields` are the profile values (name, bio, ...)."""
+    return {f"/users/{login}": httpx.Response(200, json={"login": login, **fields})}

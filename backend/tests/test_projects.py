@@ -11,8 +11,10 @@ from sqlalchemy import func, select
 
 from app.accounts.models import User
 from app.db import SessionFactory
+from app.github import RepoSnapshot, get_github
+from app.main import app
 from app.projects.models import Project
-from tests.fakes import FakeStorage, GitHubRoutes, repo_routes
+from tests.fakes import FakeStorage, GitHubRoutes, fake_github, repo_routes
 
 # Publishing needs an account: every test here runs logged in (conftest.author).
 pytestmark = pytest.mark.usefixtures("author")
@@ -147,6 +149,23 @@ async def test_render_moves_the_files_and_writes_one_row(
     assert all(f"/{body['id']}/" in k for k in final_keys(storage))
     assert payload["video"]["key"] in storage.deleted
     assert payload["poster_key"] in storage.deleted
+
+
+async def test_render_reads_no_languages_and_stores_the_plain_snapshot(
+    client: AsyncClient, storage: FakeStorage, github_routes: GitHubRoutes, reflex_repo: None
+) -> None:
+    requested: list[str] = []
+    app.dependency_overrides[get_github] = lambda: fake_github(github_routes, requested)
+    payload = await reflex_payload(client, storage)
+
+    response = await client.post("/api/v1/projects", json=payload)
+
+    assert response.status_code == 201, response.text
+    assert requested  # the recorder saw the repository being read
+    assert not any(path.endswith("/languages") for path in requested)
+    async with SessionFactory() as session:
+        stored = await session.scalar(select(Project.repo_snapshot))
+    assert set(stored) == set(RepoSnapshot.model_fields)  # no suggestions in the stored column
 
 
 async def test_incomplete_project_is_refused_with_everything_missing(
@@ -411,6 +430,7 @@ async def test_feed_lists_newest_first_with_filters_and_search(
     [
         ("/api/v1/uploads/video/url", {"content_type": "video/mp4", "size": 10}),
         ("/api/v1/repos/preview", {"url": "https://github.com/reflex-dev/reflex"}),
+        ("/api/v1/autofill/github-user", {"link": "github.com/octocat"}),
         ("/api/v1/projects", REFLEX),
     ],
 )

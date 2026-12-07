@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import catalog, uploads
 from app.accounts.dependencies import current_user, optional_user
 from app.accounts.models import User
+from app.autofill import RepoPreview
 from app.db import get_session
-from app.github import GitHub, RepoSnapshot, get_github
+from app.github import GitHub, get_github
 from app.previews import PreviewStarter, get_preview_starter, start_quietly
 from app.projects import service
 from app.projects.schemas import (
@@ -53,8 +54,8 @@ async def create_upload(kind: UploadKind, request: UploadRequest, storage: Files
 
 
 @router.post("/repos/preview", dependencies=LOGGED_IN)
-async def preview_repo(link: RepoLink, github: Repos) -> RepoSnapshot:
-    return await service.preview_repo(github, link.url)
+async def preview_repo(link: RepoLink, github: Repos) -> RepoPreview:
+    return await service.preview_repo_with_suggestions(github, link.url)
 
 
 # --- Render, and the project page -------------------------------------------------------------

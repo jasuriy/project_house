@@ -8,7 +8,7 @@ never commit.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 
 from slugify import slugify
@@ -20,6 +20,7 @@ from sqlalchemy.orm import selectinload
 
 from app.accounts.models import User, Username
 from app.accounts.service import photo_url
+from app.autofill import RepoPreview, repo_suggestions
 from app.catalog import REQUIRED_LISTS, REQUIRED_TEXT
 from app.errors import AppError
 from app.github import GitHub, GitHubUnavailable, RepoSnapshot, parse_repo_url
@@ -89,18 +90,29 @@ def to_out(project: Project, storage: Storage, marks: Marks) -> ProjectOut:
 # --- before Render: nothing is stored ------------------------------------------------------
 
 
-async def preview_repo(github: GitHub, url: str) -> RepoSnapshot:
-    """What the repository looks like on GitHub right now (file list and README start)."""
+async def _read_repo[T](fetch: Callable[[str, str], Awaitable[T | None]], url: str) -> T:
+    """Parses the link and reads the repository with `fetch`; the errors the person sees."""
     parsed = parse_repo_url(url)
     if parsed is None:
         raise AppError(422, "repo_url_invalid", "Use a link like https://github.com/owner/repo")
     try:
-        snapshot = await github.fetch_snapshot(*parsed)
+        result = await fetch(*parsed)
     except GitHubUnavailable as exc:
         raise AppError(502, "github_unavailable", "GitHub did not answer, try again") from exc
-    if snapshot is None:
+    if result is None:
         raise AppError(422, "repo_not_found", "Repository not found or not public")
-    return snapshot
+    return result
+
+
+async def preview_repo(github: GitHub, url: str) -> RepoSnapshot:
+    """What the repository looks like on GitHub right now (file list and README start)."""
+    return await _read_repo(github.fetch_snapshot, url)
+
+
+async def preview_repo_with_suggestions(github: GitHub, url: str) -> RepoPreview:
+    """The same preview plus the form values GitHub suggests for it (not stored)."""
+    snapshot, facts = await _read_repo(github.fetch_preview, url)
+    return RepoPreview(**snapshot.model_dump(), suggestions=repo_suggestions(facts))
 
 
 # --- Render: the one write ------------------------------------------------------------------
