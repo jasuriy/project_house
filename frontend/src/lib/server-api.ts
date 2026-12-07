@@ -25,6 +25,18 @@ export const fetchPublishedProject = (slug: string) =>
 /** A person's profile with their projects, or null when no one has this username. */
 export const fetchProfile = (username: string) => get<Profile>(`/users/${encodeURIComponent(username)}`, true);
 
+/**
+ * What the logged-in person liked or saved, newest mark first (their own profile only), or null when
+ * the API could not answer: the profile then shows without that list instead of failing.
+ */
+export async function fetchMine(kind: "likes" | "saves"): Promise<ProjectCard[] | null> {
+  try {
+    return (await get<{ items: ProjectCard[] }>(`/me/${kind}`, true))?.items ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchCatalog(): Promise<Catalog> {
   const catalog = await get<Catalog>("/catalog");
   if (!catalog) throw new Error("Catalog not found");
