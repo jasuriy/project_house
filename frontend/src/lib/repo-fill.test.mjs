@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's own test runner; Node strips the types from repo-fill.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repoFillFields, undoValues } from "./repo-fill.ts";
+import { AI_FIELDS, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill.ts";
 
 const suggestions = {
   name: "data-tool",
@@ -45,8 +45,30 @@ test("repoFillFields: filling the same repository twice changes nothing the seco
   assert.deepEqual(repoFillFields(suggestions, once), {});
 });
 
-test("undoValues: an edited field is not restored", () => {
-  const undo = { name: "Old name", license: null };
-  assert.deepEqual(undoValues(undo, ["license"]), { license: null });
-  assert.deepEqual(undoValues(null, ["name"]), {});
+test("undoValues: puts back only the fields still marked, GitHub or AI; an edited field is not restored", () => {
+  const undo = { name: "Old name", license: null, problem: "Mine", category: null };
+  assert.deepEqual(undoValues(undo, { license: "github", problem: "ai" }), { license: null, problem: "Mine" });
+  assert.deepEqual(undoValues(null, { name: "github" }), {});
+});
+
+const story = { project_type: "library", category: null, problem: "Slow reports", how_it_works: "", outcome: "  ", readme_cut: false };
+
+test("storyFields: null, empty and blank values are skipped, the rest replace", () => {
+  assert.deepEqual(storyFields(story, form), { project_type: "library", problem: "Slow reports" });
+});
+
+test("storyFields: a value equal to the current one is not returned", () => {
+  assert.deepEqual(storyFields(story, { ...form, project_type: "library", problem: "Slow reports" }), {});
+});
+
+test("storyGaps: names the fields the AI left empty, not the ones skipped for being equal", () => {
+  assert.deepEqual(storyGaps(story), ["category", "how_it_works", "outcome"]);
+  assert.deepEqual(storyGaps({ ...story, project_type: null, category: null, problem: null }), [...AI_FIELDS]);
+});
+
+test("repoFillFields never produces an AI field (draft() reads the pre-fill form and relies on that)", () => {
+  const everything = { ...suggestions, short_description: "d", status: "archived", tools: ["Docker"], deliverables: ["source_code"] };
+  const keys = Object.keys(repoFillFields(everything, { ...form, name: null, short_description: null, status: null, tools: [], deliverables: [] }));
+  assert.ok(keys.length > 0);
+  assert.deepEqual(keys.filter((k) => AI_FIELDS.includes(k)), []);
 });

@@ -8,7 +8,7 @@ import { FormAlert, SubmitButton, focusFirst, readFailure } from "@/components/a
 import { card } from "@/components/page/parts";
 import { rememberRename } from "@/components/project/back-link";
 import { Field, TextAreaField, TextField } from "@/components/ui/form";
-import { GitHubChip } from "@/components/ui/github-chip";
+import { GitHubChip } from "@/components/ui/fill-chips";
 import { GitHubIcon } from "@/components/ui/icons";
 import { ApiError, type Catalog, type Me, type ProfileEdit, type ProfileSuggestions, api } from "@/lib/api";
 import { type FillId, fillFields } from "@/lib/profile-fill";

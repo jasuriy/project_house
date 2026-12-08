@@ -1,4 +1,10 @@
-import type { ProjectForm, RepoSuggestions } from "./api";
+import type { FormField, ProjectForm, RepoStory, RepoSuggestions } from "./api";
+
+/** Who filled a field: it carries that chip until the person edits it. */
+export type Marks = Partial<Record<FormField, "github" | "ai">>;
+
+/** The five fields the AI drafts from the README. */
+export const AI_FIELDS = ["project_type", "category", "problem", "how_it_works", "outcome"] as const satisfies readonly FormField[];
 
 const same = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => v === b[i]) : a === b;
@@ -19,7 +25,22 @@ export function repoFillFields(suggestions: RepoSuggestions, form: ProjectForm):
   return fields as Partial<ProjectForm>;
 }
 
-/** What Undo puts back: only the fields still marked "GitHub"; a field the person edited stays as typed. */
-export function undoValues(undo: Partial<ProjectForm> | null, marked: string[]): Partial<ProjectForm> {
-  return Object.fromEntries(Object.entries(undo ?? {}).filter(([field]) => marked.includes(field)));
+/** What Undo puts back: only the fields still marked (GitHub or AI); a field the person edited stays as typed. */
+export function undoValues(undo: Partial<ProjectForm> | null, marks: Marks): Partial<ProjectForm> {
+  return Object.fromEntries(Object.entries(undo ?? {}).filter(([field]) => field in marks));
+}
+
+/** The AI fields the draft left empty (the README did not say), as opposed to ones skipped for holding the same value. */
+export function storyGaps(story: RepoStory): (typeof AI_FIELDS)[number][] {
+  return AI_FIELDS.filter((key) => !story[key]?.trim());
+}
+
+/** The fields the AI's draft changes: empty or null values leave the field as it was, and so does an equal one. */
+export function storyFields(story: RepoStory, form: ProjectForm): Partial<ProjectForm> {
+  const fields: Record<string, string> = {};
+  for (const key of AI_FIELDS) {
+    const value = story[key];
+    if (value?.trim() && value !== form[key]) fields[key] = value;
+  }
+  return fields as Partial<ProjectForm>;
 }

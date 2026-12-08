@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
-import { card, PageGrid } from "@/components/page/parts";
+import { card, PageGrid, STORY } from "@/components/page/parts";
 import { Byline } from "@/components/project/sections";
-import { GitHubChip } from "@/components/ui/github-chip";
+import { AiDraftChip, GitHubChip, WritingChip } from "@/components/ui/fill-chips";
 import { ApiError, type Catalog, type FormField, type Owner, api } from "@/lib/api";
+import { AI_FIELDS } from "@/lib/repo-fill";
 import { dateError, missingFields, repoPending, useProjectForm } from "@/lib/use-project-form";
 import { BuiltEditor } from "./built-editor";
 import { EditorHeader } from "./editor-header";
@@ -80,12 +81,19 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
   const repoError = showErrors && repoWaiting && !state.repoLinking ? "Press Link to check it." : null;
   const repoMissing = showErrors && missing.has("repo_url") && !repoWaiting;
   const datesWrong = dateError(state.form);
+  const busy = (field: FormField) => state.writing && (AI_FIELDS as readonly string[]).includes(field);
   const errorFor = (field: string) => {
     if (field === "started_on") return datesWrong;
+    if (busy(field as FormField)) return null; // "Writing" shows instead of "Missing" while the AI writes it
     return showErrors && missing.has(field) ? (MESSAGES[field] ?? "Required") : null;
   };
 
   async function render() {
+    if (state.writing) {
+      setStatus("Wait for the AI to finish.");
+      document.getElementById("repo-undo")?.focus(); // scrolls to the "AI is writing" box
+      return;
+    }
     setShowErrors(true);
     setRenderError(null);
     const bad = new Set<string>([...missing, ...(datesWrong ? ["started_on"] : [])]);
@@ -116,15 +124,24 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
     }
   }
 
-  const chip = (field: FormField) => (state.marked.includes(field) ? <GitHubChip /> : undefined);
-  const props = { form: state.form, setField: state.setField, catalog, errorFor, chip };
+  const chip = (field: FormField) => {
+    if (busy(field)) return <WritingChip />;
+    return { github: <GitHubChip />, ai: <AiDraftChip />, none: undefined }[state.marks[field] ?? "none"];
+  };
+  // Under the story card: why the boxes are locked, then what to do with the drafts (announced by the repo card).
+  const storyNote = state.writing
+    ? "Locked until the AI finishes."
+    : STORY.some(({ field }) => state.marks[field] === "ai")
+      ? "Check these drafts: keep only what is true for your project."
+      : null;
+  const props = { form: state.form, setField: state.setField, catalog, errorFor, chip, busy };
   return (
     <EditorLayout header={<EditorHeader done={done} onRender={render} rendering={rendering} status={status} />}>
       <PageGrid
         fill
         first={
           <div className="flex flex-col gap-gs">
-            <RepoEditor state={state} error={repoError} missing={repoMissing} />
+            <RepoEditor state={state} aiDrafts={catalog.ai_drafts} error={repoError} missing={repoMissing} />
             {renderError && (
               <p role="alert" className="text-cap text-danger">
                 {renderError}
@@ -137,7 +154,7 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
           <>
             <VideoSlot state={state} catalog={catalog} error={errorFor("video")} />
             {owner && <Byline owner={owner} />}
-            <StoryEditor {...props} />
+            <StoryEditor {...props} note={storyNote} />
             <BuiltEditor {...props} />
           </>
         }

@@ -15,6 +15,23 @@ export type Icon = ComponentType<{ size?: number; strokeWidth?: number }>;
 export const box =
   "w-full rounded-[10px] border bg-card text-body text-ink outline-none transition-colors placeholder:text-faint " +
   "hover:border-field-hover focus:border-primary focus:shadow-halo disabled:bg-page disabled:text-muted";
+/**
+ * What a locked box shows while the AI writes its value: a dashed, tinted cover with pulsing bars (they
+ * stand still under reduced motion). Put it inside the control's `relative` wrapper.
+ */
+function Waiting({ bars }: { bars: number[] }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute inset-0 flex cursor-wait flex-col gap-[10px] rounded-[10px] border border-dashed border-field-line bg-row px-[14px] ${bars.length > 1 ? "py-[14px]" : "justify-center"}`}
+    >
+      {bars.map((width, i) => (
+        <span key={i} className="block h-[10px] animate-pulse rounded-[5px] bg-track motion-reduce:animate-none" style={{ width: `${width}%` }} />
+      ))}
+    </span>
+  );
+}
+
 const line = (invalid?: boolean) => (invalid ? "border-danger" : "border-field-line");
 
 /**
@@ -169,6 +186,7 @@ export function TextAreaField({
   describedBy,
   hintId,
   oneParagraph,
+  busy,
   className = "leading-[1.5]",
 }: Base & {
   value: string | null;
@@ -178,28 +196,35 @@ export function TextAreaField({
   rows?: number;
   hintId?: string;
   oneParagraph?: boolean;
+  /** Locked while the AI writes it. */
+  busy?: boolean;
   className?: string;
 }) {
   return (
-    <textarea
-      id={id}
-      rows={rows}
-      value={value ?? ""}
-      maxLength={maxLength}
-      placeholder={placeholder}
-      aria-invalid={invalid || undefined}
-      aria-describedby={described(id, invalid, describedBy) ?? hintId}
-      onChange={(e) => {
-        const area = e.target;
-        if (oneParagraph && /[\r\n]/.test(area.value)) {
-          const { selectionStart, selectionEnd } = area;
-          area.value = area.value.replace(/[\r\n]/g, " "); // setting the value moves the caret to the end
-          area.setSelectionRange(selectionStart, selectionEnd);
-        }
-        onChange(area.value);
-      }}
-      className={`${box} ${line(invalid)} block resize-y px-[14px] py-[10px] ${className}`}
-    />
+    <span className="relative block">
+      <textarea
+        id={id}
+        rows={rows}
+        value={value ?? ""}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        disabled={busy}
+        aria-busy={busy || undefined}
+        aria-invalid={invalid || undefined}
+        aria-describedby={described(id, invalid, describedBy) ?? hintId}
+        onChange={(e) => {
+          const area = e.target;
+          if (oneParagraph && /[\r\n]/.test(area.value)) {
+            const { selectionStart, selectionEnd } = area;
+            area.value = area.value.replace(/[\r\n]/g, " "); // setting the value moves the caret to the end
+            area.setSelectionRange(selectionStart, selectionEnd);
+          }
+          onChange(area.value);
+        }}
+        className={`${box} ${line(invalid)} block resize-y px-[14px] py-[10px] ${className}`}
+      />
+      {busy && <Waiting bars={[90, 75, 60]} />}
+    </span>
   );
 }
 
@@ -211,8 +236,17 @@ export function SelectField({
   placeholder,
   icon: Icon,
   invalid,
+  busy,
   onChange,
-}: Base & { value: string | null; options: Choice[]; placeholder: string; icon?: Icon; onChange: (value: string | null) => void }) {
+}: Base & {
+  value: string | null;
+  options: Choice[];
+  placeholder: string;
+  icon?: Icon;
+  /** Locked while the AI writes it. */
+  busy?: boolean;
+  onChange: (value: string | null) => void;
+}) {
   return (
     <span className="relative block">
       {Icon && (
@@ -223,6 +257,8 @@ export function SelectField({
       <select
         id={id}
         value={value ?? ""}
+        disabled={busy}
+        aria-busy={busy || undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={described(id, invalid)}
         onChange={(e) => onChange(e.target.value || null)}
@@ -241,6 +277,7 @@ export function SelectField({
         aria-hidden="true"
         className="pointer-events-none absolute right-[14px] top-1/2 -translate-y-1/2 text-ink"
       />
+      {busy && <Waiting bars={[55]} />}
     </span>
   );
 }

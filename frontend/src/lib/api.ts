@@ -21,6 +21,7 @@ export type Catalog = {
   // The server's username rules, so the sign-up page checks with exactly the same ones.
   username_rules: { pattern: string; reserved: string[] };
   github_sign_in: boolean; // "Continue with GitHub" is set up on the server
+  ai_drafts: boolean; // the AI draft of type, category and story (Fill) is set up on the server
   // The longest each profile text may be (name, headline, bio, company, location, public email):
   // the Edit profile page's maxlength and counters.
   profile_limits: Record<"display_name" | "headline" | "bio" | "company" | "location" | "public_email", number>;
@@ -67,6 +68,16 @@ export type RepoSuggestions = {
   tools: string[];
   deliverables: string[];
   started_on: string | null;
+};
+
+/** The AI's draft from the README (POST /autofill/repo-story); an empty string or null means the README does not say. */
+export type RepoStory = {
+  project_type: string | null;
+  category: string | null;
+  problem: string | null;
+  how_it_works: string | null;
+  outcome: string | null;
+  readme_cut: boolean; // only the first part of a long README was read
 };
 
 export type Video = {
@@ -251,6 +262,9 @@ export const api = {
     request<UploadTicket>(`/uploads/${kind}/url`, { method: "POST", body: json(file) }),
   // `suggestions` is optional: a server that predates the Fill button does not send it.
   previewRepo: (url: string) => request<RepoSnapshot & { suggestions?: RepoSuggestions }>("/repos/preview", { method: "POST", body: json({ url }) }),
+  // Takes 4-13 s; the signal lets Undo stop the wait.
+  repoStory: (url: string, signal: AbortSignal) =>
+    request<RepoStory>("/autofill/repo-story", { method: "POST", body: json({ url }), signal }),
   // Render: the one request that creates the project.
   createProject: (project: NewProject) => request<Project>("/projects", { method: "POST", body: json(project) }),
   // Accounts: always from the browser, so the login cookie the answer sets reaches the browser.

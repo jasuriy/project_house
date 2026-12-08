@@ -9,14 +9,16 @@
 // The temporary files of an abandoned form are removed by the bucket's lifecycle rule.
 //
 // Fill from the repository: the fill writes the values GitHub knows into the form and marks each box
-// "GitHub" until the person edits it; Undo puts back only the boxes still marked. Remove, or a link to
+// "GitHub" until the person edits it; Undo puts back only the boxes still marked. When the server has
+// the AI draft, the fill then asks it for type, category and story: those five fields are locked while
+// it writes, and get an "AI draft" mark when it answers. Undo while it writes stops the request. Remove, or a link to
 // a different repository, after a fill keeps the form values but drops the Undo offer and all marks
 // (the values no longer belong to the linked repository). Change then Cancel, or linking the same
 // repository again, changes nothing: the fill stays.
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
-import { repoFillFields, undoValues } from "./repo-fill";
+import { AI_FIELDS, type Marks, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill";
 
 export type UploadedVideo = {
   key: string;
@@ -31,7 +33,17 @@ export type UploadedVideo = {
 export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions };
 /** What a fill did: how many fields it set, and what Undo needs (null when it set none). `at` tells two
  * fills apart, so a repeat of the same words is announced again. */
-export type Filled = { at: number; count: number; undo: Partial<ProjectForm> | null };
+export type Filled = {
+  at: number;
+  count: number; // fields set from GitHub
+  ai: number; // fields the AI draft set
+  cut: boolean; // the AI read only the first part of a long README
+  gaps: FormField[]; // the fields the AI answered empty
+  undo: Partial<ProjectForm> | null;
+};
+/** Why the AI draft did not arrive (`message` is the server's words); "ai_off" is not shown, it only switches the draft off. */
+export type DraftProblem = { code: string; message: string };
+const AI_FAILED = "The AI could not write the type, category and story this time. Try again, or write them yourself.";
 
 /** Same rule as the server: trimmed empty text, an empty list or no value counts as missing. */
 function isBlank(value: unknown): boolean {
@@ -85,8 +97,12 @@ export function useProjectForm() {
   const [form, setForm] = useState<ProjectForm>(EMPTY_FORM);
   const [video, setVideoState] = useState<UploadedVideo | null>(null);
   const [repo, setRepoState] = useState<LinkedRepo | null>(null);
-  const [marked, setMarked] = useState<FormField[]>([]); // the fields still marked "GitHub"
+  const [marks, setMarks] = useState<Marks>({}); // the fields still marked "GitHub" or "AI draft"
   const [filled, setFilled] = useState<Filled | null>(null);
+  const [writing, setWriting] = useState(false); // the AI draft is being written
+  const [problem, setProblem] = useState<DraftProblem | null>(null);
+  const [aiOff, setAiOff] = useState(false); // the server said the draft is off: behave as if it were not set up
+  const abortRef = useRef<AbortController | null>(null);
   // What is typed in the repository box; null shows the linked repository instead.
   const [repoText, setRepoText] = useState<string | null>(null);
   const [repoLinking, setRepoLinking] = useState(false);
@@ -96,11 +112,21 @@ export function useProjectForm() {
 
   const setField = useCallback(<K extends FormField>(field: K, value: ProjectForm[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
-    setMarked((m) => (m.includes(field) ? m.filter((f) => f !== field) : m)); // edited: no longer GitHub's
+    setMarks((m) => {
+      if (!(field in m)) return m;
+      const rest = { ...m }; // edited: no longer the fill's
+      delete rest[field];
+      return rest;
+    });
   }, []);
 
+  // Also stops a draft still being written.
   const dropFill = useCallback(() => {
-    setMarked([]);
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setWriting(false);
+    setProblem(null);
+    setMarks({});
     setFilled(null);
   }, []);
 
@@ -113,21 +139,67 @@ export function useProjectForm() {
     [dropFill],
   );
 
-  const fill = useCallback(
-    (suggestions: RepoSuggestions) => {
-      const changes = repoFillFields(suggestions, form);
-      const ids = Object.keys(changes) as FormField[];
-      setForm((current) => ({ ...current, ...changes })); // not setField: the fill's own fields stay marked
-      setMarked(ids); // Fill is offered only while no mark is left (after a fill that set something it is hidden)
-      setFilled({ at: Date.now(), count: ids.length, undo: ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null });
+  // The AI draft of the five fields. `before` is what they hold now (Undo puts it back, if the draft
+  // marked them): they are locked while it writes, so it cannot change before the answer.
+  const draft = useCallback(
+    async (url: string) => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const before = Object.fromEntries(AI_FIELDS.map((field) => [field, form[field]]));
+      setFilled((f) => f && { ...f, undo: { ...f.undo, ...before } });
+      setProblem(null);
+      setWriting(true);
+      // The answer, or nothing: sets what the draft wrote and says how many fields that was.
+      const finish = (changes: Partial<ProjectForm>, cut: boolean, gaps: FormField[]) => {
+        const ids = Object.keys(changes) as FormField[];
+        setForm((current) => ({ ...current, ...changes })); // not setField: the draft's own fields stay marked
+        setMarks((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, "ai"])) }));
+        // Nothing set at all: the fill is "nothing new", so Undo goes and Fill comes back.
+        setFilled((f) => f && { ...f, at: Date.now(), ai: ids.length, cut, gaps, undo: f.count + ids.length ? f.undo : null });
+      };
+      try {
+        const story = await api.repoStory(url, controller.signal);
+        if (controller.signal.aborted) return;
+        finish(storyFields(story, form), story.readme_cut, storyGaps(story));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const code = error instanceof ApiError ? error.code : "network_error";
+        if (code === "ai_off") setAiOff(true);
+        else setProblem({ code, message: error instanceof ApiError && code !== "network_error" ? error.message : AI_FAILED });
+        finish({}, false, []);
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setWriting(false);
+        }
+      }
     },
     [form],
   );
 
+  // `withAi`: the server has the AI draft (and has not switched it off), so it follows the rule fill.
+  const fill = useCallback(
+    (url: string, suggestions: RepoSuggestions, withAi: boolean) => {
+      const changes = repoFillFields(suggestions, form);
+      const ids = Object.keys(changes) as FormField[];
+      setForm((current) => ({ ...current, ...changes })); // not setField: the fill's own fields stay marked
+      setMarks(Object.fromEntries(ids.map((id) => [id, "github"]))); // Fill is offered only while no mark is left
+      const undo = ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null;
+      setFilled({ at: Date.now(), count: ids.length, ai: 0, cut: false, gaps: [], undo });
+      if (withAi) void draft(url);
+    },
+    [form, draft],
+  );
+
   const undoFill = useCallback(() => {
-    setForm((current) => ({ ...current, ...undoValues(filled?.undo ?? null, marked) }));
+    setForm((current) => ({ ...current, ...undoValues(filled?.undo ?? null, marks) }));
     dropFill();
-  }, [filled, marked, dropFill]);
+  }, [filled, marks, dropFill]);
+
+  // "Try again": only the AI part, as after the Fill button.
+  const retryDraft = useCallback(() => {
+    if (repo) void draft(repo.url);
+  }, [repo, draft]);
 
   const setVideo = useCallback((next: UploadedVideo | null) => {
     revoke(videoRef.current);
@@ -142,6 +214,7 @@ export function useProjectForm() {
     setRepo(null); // also clears the marks and the fill
     setRepoText(null);
     setRepoLinking(false);
+    setAiOff(false);
   }, [setVideo, setRepo]);
 
   // Runs when the page is hidden (another page of the site opened, including the new project's
@@ -169,8 +242,8 @@ export function useProjectForm() {
   }, [form, video, repo]);
 
   return {
-    form, video, repo, repoText, repoLinking, marked, filled,
-    setField, setVideo, setRepo, setRepoText, setRepoLinking, fill, undoFill, submit,
+    form, video, repo, repoText, repoLinking, marks, filled, writing, problem, aiOff,
+    setField, setVideo, setRepo, setRepoText, setRepoLinking, fill, retryDraft, undoFill, submit,
   };
 }
 

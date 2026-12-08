@@ -16,7 +16,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 };
 
 /** About the project: the fields of the project page's name card. */
-export function IdentEditor({ form, setField, catalog, errorFor, chip }: SectionProps) {
+export function IdentEditor({ form, setField, catalog, errorFor, chip, busy }: SectionProps) {
   const limit = catalog.text_limits;
   return (
     <FormSection id="about" icon={FileText} title="About the project">
@@ -31,7 +31,7 @@ export function IdentEditor({ form, setField, catalog, errorFor, chip }: Section
         />
       </Field>
       <div className="grid grid-cols-2 gap-[16px] max-sm:grid-cols-1">
-        <Field id="project_type" label="Type" missing={!!errorFor("project_type")}>
+        <Field id="project_type" label="Type" missing={!!errorFor("project_type")} aside={chip("project_type")}>
           <SelectField
             id="project_type"
             value={form.project_type}
@@ -39,10 +39,11 @@ export function IdentEditor({ form, setField, catalog, errorFor, chip }: Section
             placeholder="Choose"
             icon={(form.project_type && TYPE_ICONS[form.project_type]) || Monitor}
             invalid={!!errorFor("project_type")}
+            busy={busy("project_type")}
             onChange={(v) => setField("project_type", v)}
           />
         </Field>
-        <Field id="category" label="Category" missing={!!errorFor("category")}>
+        <Field id="category" label="Category" missing={!!errorFor("category")} aside={chip("category")}>
           <SelectField
             id="category"
             value={form.category}
@@ -50,6 +51,7 @@ export function IdentEditor({ form, setField, catalog, errorFor, chip }: Section
             placeholder="Choose"
             icon={Tag}
             invalid={!!errorFor("category")}
+            busy={busy("category")}
             onChange={(v) => setField("category", v)}
           />
         </Field>
