@@ -122,6 +122,16 @@ export type Me = {
   created_at: string;
 } & ProfileDetails;
 
+/** What GitHub shows for an account, each null when it shows nothing (POST /autofill/github-user). */
+export type ProfileSuggestions = {
+  display_name: string | null;
+  bio: string | null;
+  company: string | null;
+  location: string | null;
+  public_email: string | null;
+  avatar_url: string | null;
+};
+
 /** The Edit profile form, sent whole on every save (empty text is stored as nothing). */
 export type ProfileEdit = {
   display_name: string;
@@ -233,6 +243,8 @@ export const api = {
   signUp: (data: SignUp) => request<Me>("/auth/signup", { method: "POST", body: json(data) }),
   logIn: (email: string, password: string) => request<Me>("/auth/login", { method: "POST", body: json({ email, password }) }),
   saveProfile: (form: ProfileEdit) => request<Me>("/auth/me/profile", { method: "PUT", body: json(form) }),
+  // Edit profile: what GitHub shows for the link; nothing is stored.
+  githubUser: (link: string) => request<ProfileSuggestions>("/autofill/github-user", { method: "POST", body: json({ link }) }),
   logOut: () => request<null>("/auth/logout", { method: "POST" }),
   // Admin page: from the browser, so the API's Origin check sees this site.
   deleteAdminUser: (id: string) => request<null>(`/admin/users/${id}`, { method: "DELETE" }),

@@ -19,7 +19,7 @@ const line = (invalid?: boolean) => (invalid ? "border-danger" : "border-field-l
 
 /**
  * Label row, then the control, then a message under it when there is one. The right end of the label
- * row holds, in this order of priority: "Missing", the given aside, or the character count.
+ * row holds "Missing", or else the given aside and the character count, side by side.
  */
 export function Field({
   id,
@@ -61,12 +61,16 @@ export function Field({
             Missing
           </span>
         ) : (
-          (aside ??
-          (count && (
-            <span aria-hidden="true" className="shrink-0 text-cap tabular-nums text-muted">
-              {count.value} / {count.max}
+          (aside || count) && (
+            <span className="inline-flex shrink-0 items-center gap-[8px]">
+              {aside}
+              {count && (
+                <span aria-hidden="true" className="text-cap tabular-nums text-muted">
+                  {count.value} / {count.max}
+                </span>
+              )}
             </span>
-          )))
+          )
         )}
       </div>
       {children}

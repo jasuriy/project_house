@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, CircleAlert, LoaderCircle, Undo } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -7,7 +8,9 @@ import { FormAlert, SubmitButton, focusFirst, readFailure } from "@/components/a
 import { card } from "@/components/page/parts";
 import { rememberRename } from "@/components/project/back-link";
 import { Field, TextAreaField, TextField } from "@/components/ui/form";
-import { ApiError, type Catalog, type Me, type ProfileEdit, api } from "@/lib/api";
+import { GitHubIcon } from "@/components/ui/icons";
+import { ApiError, type Catalog, type Me, type ProfileEdit, type ProfileSuggestions, api } from "@/lib/api";
+import { type FillId, fillFields } from "@/lib/profile-fill";
 import { UploadRefusedError, putWithProgress } from "@/lib/upload";
 import {
   IMAGE_IDS,
@@ -38,6 +41,11 @@ import {
 //   ignored (the browser would open it). A key stays in state, so a save refused for another reason
 //   (a taken username) sends it again without uploading again; a key the server says is missing is
 //   dropped, so the next Save uploads the file again.
+// - Fill from GitHub: the card above the cards takes a GitHub link (Enter in its box fills, never saves).
+//   Every box GitHub has a value for is replaced (never Username, Headline or Open to work); the photo
+//   only when the form has none, fetched here and sent through the pick path like a chosen file. A small
+//   "GitHub" chip marks each filled box until it is edited, and one Undo puts back only the boxes (and
+//   the photo) still marked. A failed fill changes nothing: a bad link is shown under the box, GitHub down in a note.
 
 type Limits = Catalog["profile_limits"];
 // In the order the boxes appear on the page (the order focus follows to the first problem).
@@ -52,6 +60,11 @@ const FIELD_OF: Record<string, FieldId> = { display_name: "name", public_email: 
 const UPLOAD_FAILED = "The image did not upload. Check your connection and try again.";
 const UPLOAD_REFUSED = "The image upload was refused. Try again.";
 const IMAGE_MISSING = "The image did not arrive. Press Save to send it again.";
+const GITHUB_DOWN = "GitHub did not answer, try again in a minute. Nothing in the form was changed.";
+const NOTHING_TO_FILL = "This GitHub account had nothing new to copy into the form.";
+/** What a fill did: how many boxes it set, and what Undo needs (null when it set none). `at` tells two
+ * fills apart, so a repeat of the same words is announced again. */
+type Filled = { at: number; count: number; undo: { before: Partial<Record<FillId, string>>; photo: boolean } | null };
 
 const startValues = (me: Me): Values => ({
   name: me.display_name,
@@ -80,20 +93,42 @@ const toProfile = (v: Values, loadedUsername: string): ProfileEdit => {
   };
 };
 
-/** A section card: a title, then its fields (the Edit profile mockup's own card, no icon). On a phone it
- * runs edge to edge (the page's 16px side padding is taken back) with 16px inside. */
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+/** A section card: a title (text, or text with an icon or a chip), then its fields (the Edit profile
+ * mockup's own card). On a phone it runs edge to edge (the page's 16px side padding is taken back) with 16px inside. */
+function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <section
       aria-labelledby={id}
       className={`${card} flex flex-col gap-[16px] p-pi max-sm:-mx-[16px] max-sm:rounded-none max-sm:border-x-0 max-sm:p-[16px]`}
     >
-      <h2 id={id} className="min-h-[28px] text-h font-semibold">
+      <h2 id={id} className="flex min-h-[28px] items-center gap-[10px] text-h font-semibold">
         {title}
       </h2>
       {children}
     </section>
   );
+}
+
+/** Marks a box (or the photo) the GitHub fill set, until it is edited. */
+function GitHubChip() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-sage-line bg-chip px-[8px] py-px text-[11px] font-semibold leading-[1.5] text-primary-ink">
+      <span className="sr-only">filled from </span>
+      GitHub
+    </span>
+  );
+}
+
+/** The picture GitHub serves for the link (its image host allows this cross-site read), or null when it
+ * did not arrive in time, is not an accepted type, or the request failed: the fill goes on without it. */
+async function fetchAvatar(url: string, types: string[]): Promise<File | null> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const blob = await response.blob();
+    return response.ok && types.includes(blob.type) ? new File([blob], "github-photo", { type: blob.type }) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** What a screen reader says about a box with a limit (the text beyond it is cut as it is typed). */
@@ -136,6 +171,13 @@ export function EditProfileForm({
   const [drawing, setDrawing] = useState<Partial<Record<ImageId, boolean>>>({}); // a pick being prepared
   const [uploaded, setUploaded] = useState<number | null>(null); // the upload's fraction while Save sends a file
   const accept = imageRules.avatar.content_types.join(",");
+  const [link, setLink] = useState(me.github_login ? `github.com/${me.github_login}` : "");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [fillAlert, setFillAlert] = useState<string | null>(null);
+  const [filling, setFilling] = useState(false);
+  const fillingNow = useRef(false); // set at once, as `sending`
+  const [filled, setFilled] = useState<Filled | null>(null);
+  const [marked, setMarked] = useState<(FillId | ImageId)[]>([]); // the boxes still marked "GitHub"
 
   const checkName = (name: string) => (name.trim() ? null : "Enter your name.");
   // The sign-up page's messages for a username.
@@ -152,6 +194,7 @@ export function EditProfileForm({
 
   const change = (field: FieldId) => (value: string) => {
     setValues({ ...values, [field]: value });
+    setMarked((m) => m.filter((id) => id !== field));
     // A field that shows a problem checks again as you type (Name, Username), or clears (a server answer).
     if (shown[field]) {
       const again = field === "name" ? checkName(value) : field === "username" ? checkUsername(value) : null;
@@ -174,7 +217,7 @@ export function EditProfileForm({
 
   // Picking changes the form only. The focus goes back to the field's button, which may be a new one.
   // The job answers false when the file was refused (its message is shown under the field).
-  const pick = (id: ImageId) => (file: File) => {
+  const pick = (id: ImageId) => (file: File, fromGitHub = false) => {
     if (sending.current) return; // the buttons are off while saving; this is for a dialog opened before
     const number = ++latestPick.current[id];
     const job = (async () => {
@@ -187,8 +230,10 @@ export function EditProfileForm({
       flushSync(() => {
         images[id].pick(checked.blob);
         setImageNote((n) => ({ ...n, [id]: null }));
+        setMarked((m) => (fromGitHub ? [...m.filter((x) => x !== id), id] : m.filter((x) => x !== id)));
       });
-      if (!sending.current) document.getElementById(id)?.focus(); // Save is waiting: leave the focus
+      // Save is waiting, or the fill keeps the focus on its own button: leave it
+      if (!sending.current && !fromGitHub) document.getElementById(id)?.focus();
       return true;
     })();
     preparing.current[id] = job;
@@ -205,8 +250,82 @@ export function EditProfileForm({
     flushSync(() => {
       images[id].remove();
       setImageNote((n) => ({ ...n, [id]: null }));
+      setMarked((m) => m.filter((x) => x !== id));
     });
     document.getElementById(id)?.focus();
+  };
+
+  // The person has a photo when a picked file is shown or being drawn, or the saved one is not removed.
+  const hasPhoto = () => {
+    const current = images.photo.current();
+    return !!preparing.current.photo || (current ? current.type === "new" : !!me.avatar_url);
+  };
+
+  // Copies what GitHub shows into the form; nothing is sent until Save. A failed request changes nothing.
+  const fill = async () => {
+    if (sending.current || fillingNow.current) return;
+    fillingNow.current = true;
+    setFilling(true);
+    setLinkError(null);
+    setFillAlert(null);
+    try {
+      let suggestions: ProfileSuggestions;
+      try {
+        suggestions = await api.githubUser(link.trim());
+      } catch (error) {
+        if (error instanceof ApiError && (error.code === "github_link_invalid" || error.code === "github_user_not_found")) {
+          flushSync(() => setLinkError(error.message)); // the server's words name the account
+          // As the Username box: blur first, so focusing it again reads the box with its message.
+          const box = document.getElementById("github-link");
+          if (document.activeElement === box) box?.blur();
+          box?.focus();
+        } else if (error instanceof ApiError && error.status < 500 && error.code !== "network_error") {
+          setFillAlert(readFailure(error).message); // 401: logged out
+        } else {
+          setFillAlert(GITHUB_DOWN); // github_unavailable, any 5xx, no answer at all
+        }
+        return;
+      }
+      const types = imageRules.avatar.content_types;
+      const avatar = suggestions.avatar_url && !hasPhoto() ? await fetchAvatar(suggestions.avatar_url, types) : null;
+      if (sending.current) return; // Save started meanwhile and sent the form as it was
+      let fields: ReturnType<typeof fillFields> = {};
+      let before: Partial<Record<FillId, string>> = {};
+      flushSync(() =>
+        setValues((v) => {
+          fields = fillFields(suggestions, v);
+          before = Object.fromEntries(Object.keys(fields).map((id) => [id, v[id as FillId]]));
+          return { ...v, ...fields };
+        }),
+      );
+      const ids = Object.keys(fields) as FillId[];
+      setShown((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, null])) }));
+      setMarked((m) => [...new Set([...m, ...ids])]);
+      let photo = false;
+      if (avatar && !hasPhoto()) {
+        const mine = latestPick.current.photo + 1; // the pick below takes this number
+        pick("photo")(avatar, true);
+        // not replaced by the person's own pick meanwhile
+        photo = (await preparing.current.photo) === true && latestPick.current.photo === mine;
+      }
+      const count = ids.length + (photo ? 1 : 0);
+      setFilled({ at: Date.now(), count, undo: count ? { before, photo } : null });
+    } finally {
+      fillingNow.current = false;
+      setFilling(false);
+    }
+  };
+
+  // Puts back only the boxes (and the photo) still marked "GitHub"; a box the person edited stays as typed.
+  const undoFill = () => {
+    if (sending.current || fillingNow.current || !filled?.undo) return;
+    const { before, photo } = filled.undo;
+    const untouched = Object.entries(before).filter(([id]) => marked.includes(id as FillId));
+    setValues((v) => ({ ...v, ...Object.fromEntries(untouched) }));
+    if (photo && marked.includes("photo")) removeImage("photo")(); // as the Remove button: back to before the fill
+    setMarked([]);
+    setFilled(null);
+    document.getElementById("fill")?.focus(); // the Undo button is gone
   };
 
   // What one image adds to the form. A new file is uploaded here (ticket, then PUT to R2) unless an
@@ -316,6 +435,9 @@ export function EditProfileForm({
     }
   };
 
+  // The "GitHub" chip in a field's label row while the fill's value stands.
+  const gh = (id: FillId) => (marked.includes(id) ? <GitHubChip /> : undefined);
+
   // The address the typed name would give (the design's words; "..." while the box is empty).
   const usernameHint = (
     <>
@@ -327,11 +449,119 @@ export function EditProfileForm({
   return (
     // method="post": Enter before the page's script has loaded must not put the fields in the address.
     <form method="post" noValidate onSubmit={submit} aria-busy={pending || undefined}>
-      <div className="mt-[24px] grid grid-cols-1 items-start gap-gc max-sm:mt-[20px] max-sm:gap-gs min-[68.75rem]:grid-cols-2">
+      <div className="mt-[24px] max-sm:mt-[20px]">
+        <Section
+          id="fill-title"
+          title={
+            <>
+              <GitHubIcon size={20} />
+              Fill from GitHub
+            </>
+          }
+        >
+          <p id="github-link-hint" className="text-cap text-muted">
+            Paste your GitHub profile link. Name, bio, company, location, public email and photo are copied into the form.
+          </p>
+          <div className="flex flex-wrap items-center gap-[16px]">
+            <div className="flex w-full max-w-full items-start gap-[8px] sm:w-auto">
+              {/* Enter here fills; without this the form's Save button would take it. */}
+              <div
+                className="flex min-w-0 flex-1 flex-col gap-[6px] sm:w-[520px] sm:flex-initial"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void fill();
+                  }
+                }}
+              >
+                <label htmlFor="github-link" className="sr-only">
+                  GitHub profile link
+                </label>
+                <TextField
+                  id="github-link"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={200}
+                  value={link}
+                  onChange={(value) => {
+                    setLink(value);
+                    setLinkError(null);
+                  }}
+                  placeholder="github.com/username"
+                  invalid={!!linkError}
+                  describedBy="github-link-message"
+                  hintId="github-link-hint"
+                />
+                {linkError && (
+                  <p id="github-link-message" className="flex gap-[6px] text-cap text-danger">
+                    <CircleAlert size={16} strokeWidth={2} aria-hidden="true" className="mt-px shrink-0" />
+                    {linkError}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                id="fill"
+                onClick={() => void fill()}
+                aria-disabled={filling || pending || undefined}
+                className={`inline-flex h-[44px] shrink-0 items-center justify-center gap-[8px] rounded-[10px] bg-primary px-[16px] text-body font-semibold text-white outline-none transition-colors hover:bg-primary-strong aria-disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary ${filling ? "cursor-progress" : ""}`}
+              >
+                {filling && <LoaderCircle size={16} strokeWidth={2} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
+                {filling ? "Filling..." : "Fill"}
+              </button>
+            </div>
+            <p className="text-cap text-muted">
+              LinkedIn does not let apps read profiles, so only GitHub can fill this form.
+            </p>
+          </div>
+          <FormAlert message={fillAlert} />
+          {/* The live region stays in the page, empty, so the text put in it is announced; a new key for
+              each fill makes a repeat of the same words a new text. Undo stays outside it. */}
+          <div
+            className={
+              filled
+                ? "flex flex-col gap-[10px] rounded-[10px] border border-sage-line bg-chip px-[14px] py-[12px] text-body text-primary-ink sm:flex-row sm:items-center sm:gap-[12px] sm:py-[10px]"
+                : "sr-only"
+            }
+          >
+            <p role="status" className="flex flex-1 gap-[8px]">
+              {filled && (
+                <span key={filled.at} className="flex gap-[8px]">
+                  <Check size={18} strokeWidth={2} aria-hidden="true" className="mt-[3px] shrink-0" />
+                  {filled.undo
+                    ? `Filled ${filled.count} ${filled.count === 1 ? "field" : "fields"} from GitHub. Check them before you save.`
+                    : NOTHING_TO_FILL}
+                </span>
+              )}
+            </p>
+            {filled?.undo && (
+              <button
+                type="button"
+                onClick={undoFill}
+                aria-disabled={filling || pending || undefined}
+                className="inline-flex h-[36px] shrink-0 items-center justify-center gap-[8px] self-start rounded-[10px] border border-field-line bg-card px-[16px] text-cap font-semibold text-ink outline-none transition-colors hover:border-field-hover hover:bg-page aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:border-field-line aria-disabled:hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary max-sm:h-[44px] max-sm:text-body"
+              >
+                <Undo size={16} strokeWidth={2} aria-hidden="true" />
+                Undo the fill
+              </button>
+            )}
+          </div>
+        </Section>
+      </div>
+      <div className="mt-gc grid grid-cols-1 items-start gap-gc max-sm:mt-gs max-sm:gap-gs min-[68.75rem]:grid-cols-2">
         {/* Two stacks, not one grid of rows: a short card would leave a hole under it until the
             taller card beside it ends. Below the desk breakpoint the stacks follow each other. */}
         <div className="flex min-w-0 flex-col gap-gc max-sm:gap-gs">
-          <Section id="images-title" title="Photo">
+          <Section
+            id="images-title"
+            title={
+              <>
+                Photo
+                {marked.includes("photo") && <GitHubChip />}
+              </>
+            }
+          >
             <PhotoField
               name={me.display_name}
               src={images.photo.src}
@@ -344,7 +574,7 @@ export function EditProfileForm({
             />
           </Section>
           <Section id="name-card-title" title="Name and username">
-            <Field id="name" label="Name" message={shown.name} announce={false}>
+            <Field id="name" label="Name" aside={gh("name")} message={shown.name} announce={false}>
               <TextField
                 id="name"
                 name="display_name"
@@ -401,6 +631,7 @@ export function EditProfileForm({
               id="bio"
               label="Bio"
               count={{ value: values.bio.length, max: limits.bio }}
+              aside={gh("bio")}
               message={shown.bio}
               announce={false}
             >
@@ -445,7 +676,7 @@ export function EditProfileForm({
             </div>
           </Section>
           <Section id="details-title" title="Details">
-            <Field id="company" label="Company or work" message={shown.company} announce={false}>
+            <Field id="company" label="Company or work" aside={gh("company")} message={shown.company} announce={false}>
               <TextField
                 id="company"
                 name="company"
@@ -460,7 +691,7 @@ export function EditProfileForm({
               />
               <LimitNote id="company-limit" max={limits.company} />
             </Field>
-            <Field id="location" label="Location" message={shown.location} announce={false}>
+            <Field id="location" label="Location" aside={gh("location")} message={shown.location} announce={false}>
               <TextField
                 id="location"
                 name="location"
@@ -477,6 +708,7 @@ export function EditProfileForm({
             <Field
               id="email"
               label="Public email"
+              aside={gh("email")}
               message={shown.email}
               hint="Shown on your profile. The email you log in with stays private."
               announce={false}
