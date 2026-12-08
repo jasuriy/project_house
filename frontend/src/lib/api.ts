@@ -56,6 +56,19 @@ export type RepoSnapshot = {
   fetched_at: string;
 };
 
+/** What GitHub knows about a repository, in the upload form's own values; null or empty when it knows nothing
+ * (POST /repos/preview). `status` is "archived" or null. */
+export type RepoSuggestions = {
+  name: string | null;
+  short_description: string | null;
+  license: string | null;
+  status: string | null;
+  languages: string[];
+  tools: string[];
+  deliverables: string[];
+  started_on: string | null;
+};
+
 export type Video = {
   url: string;
   poster_url: string | null;
@@ -236,7 +249,8 @@ export const api = {
   // Before Render: nothing is stored on the server.
   uploadUrl: (kind: UploadKind, file: { content_type: string; size: number }) =>
     request<UploadTicket>(`/uploads/${kind}/url`, { method: "POST", body: json(file) }),
-  previewRepo: (url: string) => request<RepoSnapshot>("/repos/preview", { method: "POST", body: json({ url }) }),
+  // `suggestions` is optional: a server that predates the Fill button does not send it.
+  previewRepo: (url: string) => request<RepoSnapshot & { suggestions?: RepoSuggestions }>("/repos/preview", { method: "POST", body: json({ url }) }),
   // Render: the one request that creates the project.
   createProject: (project: NewProject) => request<Project>("/projects", { method: "POST", body: json(project) }),
   // Accounts: always from the browser, so the login cookie the answer sets reaches the browser.

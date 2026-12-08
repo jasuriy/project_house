@@ -9,7 +9,7 @@ import type { Catalog } from "@/lib/api";
 import type { SectionProps } from "./shared";
 
 /** Built with: programming languages and frameworks & tools (at most 7 and 5, D26). */
-export function BuiltEditor({ form, setField, catalog, errorFor }: SectionProps) {
+export function BuiltEditor({ form, setField, catalog, errorFor, chip }: SectionProps) {
   const toOption = (t: Catalog["tech"][number]): TagOption => ({
     value: t.name,
     label: t.name,
@@ -27,7 +27,7 @@ export function BuiltEditor({ form, setField, catalog, errorFor }: SectionProps)
 
   return (
     <FormSection id="built" icon={Layers} title="Built with">
-      <Field id="languages" label="Programming languages" missing={!!errorFor("languages")}>
+      <Field id="languages" label="Programming languages" missing={!!errorFor("languages")} aside={chip("languages")}>
         <ChipsField
           id="languages"
           label="Programming languages"
@@ -41,7 +41,7 @@ export function BuiltEditor({ form, setField, catalog, errorFor }: SectionProps)
           onChange={(v) => setField("languages", v)}
         />
       </Field>
-      <Field id="tools" label="Frameworks & tools" missing={!!errorFor("tools")}>
+      <Field id="tools" label="Frameworks & tools" missing={!!errorFor("tools")} aside={chip("tools")}>
         <ChipsField
           id="tools"
           label="Frameworks & tools"

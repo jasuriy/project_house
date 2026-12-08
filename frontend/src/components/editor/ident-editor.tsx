@@ -16,11 +16,11 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 };
 
 /** About the project: the fields of the project page's name card. */
-export function IdentEditor({ form, setField, catalog, errorFor }: SectionProps) {
+export function IdentEditor({ form, setField, catalog, errorFor, chip }: SectionProps) {
   const limit = catalog.text_limits;
   return (
     <FormSection id="about" icon={FileText} title="About the project">
-      <Field id="name" label="Project name" missing={!!errorFor("name")} count={{ value: (form.name ?? "").length, max: limit.name }}>
+      <Field id="name" label="Project name" missing={!!errorFor("name")} aside={chip("name")} count={{ value: (form.name ?? "").length, max: limit.name }}>
         <TextField
           id="name"
           value={form.name}
@@ -58,6 +58,7 @@ export function IdentEditor({ form, setField, catalog, errorFor }: SectionProps)
         id="short_description"
         label="Short description"
         missing={!!errorFor("short_description")}
+        aside={chip("short_description")}
         count={{ value: (form.short_description ?? "").length, max: limit.short_description }}
       >
         <TextAreaField
@@ -70,7 +71,7 @@ export function IdentEditor({ form, setField, catalog, errorFor }: SectionProps)
           onChange={(v) => setField("short_description", v)}
         />
       </Field>
-      <Field id="deliverables" label="What people get" missing={!!errorFor("deliverables")}>
+      <Field id="deliverables" label="What people get" missing={!!errorFor("deliverables")} aside={chip("deliverables")}>
         <ChipsField
           id="deliverables"
           label="What people get"

@@ -5,12 +5,12 @@ import { Field, FormSection, InlineCheck, SelectField, TextField } from "@/compo
 import type { SectionProps } from "./shared";
 
 /** Facts: the values of the project page's facts strip (status, dates, license). */
-export function FactsEditor({ form, setField, catalog, errorFor }: SectionProps) {
+export function FactsEditor({ form, setField, catalog, errorFor, chip }: SectionProps) {
   const dateError = errorFor("started_on");
   return (
     <FormSection id="facts" icon={Flag} title="Facts">
       <div className="grid grid-cols-2 gap-[16px] max-sm:grid-cols-1">
-        <Field id="status" label="Status" missing={!!errorFor("status")}>
+        <Field id="status" label="Status" missing={!!errorFor("status")} aside={chip("status")}>
           <SelectField
             id="status"
             value={form.status}
@@ -21,7 +21,7 @@ export function FactsEditor({ form, setField, catalog, errorFor }: SectionProps)
             onChange={(v) => setField("status", v)}
           />
         </Field>
-        <Field id="license" label="License" missing={!!errorFor("license")}>
+        <Field id="license" label="License" missing={!!errorFor("license")} aside={chip("license")}>
           <SelectField
             id="license"
             value={form.license}
@@ -32,7 +32,7 @@ export function FactsEditor({ form, setField, catalog, errorFor }: SectionProps)
             onChange={(v) => setField("license", v)}
           />
         </Field>
-        <Field id="started_on" label="Started" optional message={dateError}>
+        <Field id="started_on" label="Started" optional aside={chip("started_on")} message={dateError}>
           <TextField
             id="started_on"
             type="date"

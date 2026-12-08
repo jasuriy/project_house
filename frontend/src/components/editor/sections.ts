@@ -21,6 +21,7 @@ export function partsMatch(required: string[]): boolean {
 
 /** Where focus goes for each field after a failed Render: the left column, then the right (desktop reading order). */
 export const FOCUS_ORDER: [field: string, elementId: string][] = [
+  ["repo_url", "repo_url"],
   ["name", "name"],
   ["project_type", "project_type"],
   ["category", "category"],
@@ -29,7 +30,6 @@ export const FOCUS_ORDER: [field: string, elementId: string][] = [
   ["status", "status"],
   ["started_on", "started_on"],
   ["license", "license"],
-  ["repo_url", "repo_url"],
   ["video", "video"],
   ["problem", "problem"],
   ["outcome", "outcome"],

@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { card, PageGrid } from "@/components/page/parts";
 import { Byline } from "@/components/project/sections";
-import { ApiError, type Catalog, type Owner, api } from "@/lib/api";
+import { GitHubChip } from "@/components/ui/github-chip";
+import { ApiError, type Catalog, type FormField, type Owner, api } from "@/lib/api";
 import { dateError, missingFields, repoPending, useProjectForm } from "@/lib/use-project-form";
 import { BuiltEditor } from "./built-editor";
 import { EditorHeader } from "./editor-header";
@@ -115,12 +116,23 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
     }
   }
 
-  const props = { form: state.form, setField: state.setField, catalog, errorFor };
+  const chip = (field: FormField) => (state.marked.includes(field) ? <GitHubChip /> : undefined);
+  const props = { form: state.form, setField: state.setField, catalog, errorFor, chip };
   return (
     <EditorLayout header={<EditorHeader done={done} onRender={render} rendering={rendering} status={status} />}>
       <PageGrid
         fill
-        first={<IdentEditor {...props} />}
+        first={
+          <div className="flex flex-col gap-gs">
+            <RepoEditor state={state} error={repoError} missing={repoMissing} />
+            {renderError && (
+              <p role="alert" className="text-cap text-danger">
+                {renderError}
+              </p>
+            )}
+            <IdentEditor {...props} />
+          </div>
+        }
         media={
           <>
             <VideoSlot state={state} catalog={catalog} error={errorFor("video")} />
@@ -129,17 +141,7 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
             <BuiltEditor {...props} />
           </>
         }
-        rest={[
-          <FactsEditor key="facts" {...props} />,
-          <div key="repo" className="flex flex-col gap-gs">
-            <RepoEditor state={state} error={repoError} missing={repoMissing} />
-            {renderError && (
-              <p role="alert" className="text-cap text-danger">
-                {renderError}
-              </p>
-            )}
-          </div>,
-        ]}
+        rest={[<FactsEditor key="facts" {...props} />]}
       />
     </EditorLayout>
   );
@@ -177,7 +179,12 @@ export function EditorSkeleton() {
     <EditorLayout header={<EditorHeader />}>
       <PageGrid
         fill
-        first={block(213)}
+        first={
+          <div className="flex flex-col gap-gs">
+            {block(162)}
+            {block(213)}
+          </div>
+        }
         media={
           <>
             <div className={`${card} aspect-video animate-pulse desk:aspect-auto desk:min-h-[200px] desk:flex-1`} />
@@ -186,7 +193,7 @@ export function EditorSkeleton() {
             {block(137)}
           </>
         }
-        rest={[block(65), block(234)]}
+        rest={[block(234)]}
       />
     </EditorLayout>
   );

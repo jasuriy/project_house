@@ -8,6 +8,7 @@ import { FormAlert, SubmitButton, focusFirst, readFailure } from "@/components/a
 import { card } from "@/components/page/parts";
 import { rememberRename } from "@/components/project/back-link";
 import { Field, TextAreaField, TextField } from "@/components/ui/form";
+import { GitHubChip } from "@/components/ui/github-chip";
 import { GitHubIcon } from "@/components/ui/icons";
 import { ApiError, type Catalog, type Me, type ProfileEdit, type ProfileSuggestions, api } from "@/lib/api";
 import { type FillId, fillFields } from "@/lib/profile-fill";
@@ -106,16 +107,6 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
       </h2>
       {children}
     </section>
-  );
-}
-
-/** Marks a box (or the photo) the GitHub fill set, until it is edited. */
-function GitHubChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-sage-line bg-chip px-[8px] py-px text-[11px] font-semibold leading-[1.5] text-primary-ink">
-      <span className="sr-only">filled from </span>
-      GitHub
-    </span>
   );
 }
 

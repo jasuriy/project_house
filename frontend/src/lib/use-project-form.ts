@@ -7,9 +7,16 @@
 // - moving to another page of the site: Next.js keeps the page hidden (Activity) and would show
 //   the old form on return, so the state is reset when the page is hidden.
 // The temporary files of an abandoned form are removed by the bucket's lifecycle rule.
+//
+// Fill from the repository: the fill writes the values GitHub knows into the form and marks each box
+// "GitHub" until the person edits it; Undo puts back only the boxes still marked. Remove, or a link to
+// a different repository, after a fill keeps the form values but drops the Undo offer and all marks
+// (the values no longer belong to the linked repository). Change then Cancel, or linking the same
+// repository again, changes nothing: the fill stays.
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, api } from "./api";
+import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
+import { repoFillFields, undoValues } from "./repo-fill";
 
 export type UploadedVideo = {
   key: string;
@@ -21,7 +28,10 @@ export type UploadedVideo = {
   previewUrl: string;
   posterPreviewUrl: string | null;
 };
-export type LinkedRepo = { url: string; snapshot: RepoSnapshot };
+export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions };
+/** What a fill did: how many fields it set, and what Undo needs (null when it set none). `at` tells two
+ * fills apart, so a repeat of the same words is announced again. */
+export type Filled = { at: number; count: number; undo: Partial<ProjectForm> | null };
 
 /** Same rule as the server: trimmed empty text, an empty list or no value counts as missing. */
 function isBlank(value: unknown): boolean {
@@ -74,7 +84,9 @@ function revoke(video: UploadedVideo | null) {
 export function useProjectForm() {
   const [form, setForm] = useState<ProjectForm>(EMPTY_FORM);
   const [video, setVideoState] = useState<UploadedVideo | null>(null);
-  const [repo, setRepo] = useState<LinkedRepo | null>(null);
+  const [repo, setRepoState] = useState<LinkedRepo | null>(null);
+  const [marked, setMarked] = useState<FormField[]>([]); // the fields still marked "GitHub"
+  const [filled, setFilled] = useState<Filled | null>(null);
   // What is typed in the repository box; null shows the linked repository instead.
   const [repoText, setRepoText] = useState<string | null>(null);
   const [repoLinking, setRepoLinking] = useState(false);
@@ -84,7 +96,38 @@ export function useProjectForm() {
 
   const setField = useCallback(<K extends FormField>(field: K, value: ProjectForm[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
+    setMarked((m) => (m.includes(field) ? m.filter((f) => f !== field) : m)); // edited: no longer GitHub's
   }, []);
+
+  const dropFill = useCallback(() => {
+    setMarked([]);
+    setFilled(null);
+  }, []);
+
+  // Any new link (or none) drops the fill: see the note at the top.
+  const setRepo = useCallback(
+    (next: LinkedRepo | null) => {
+      setRepoState(next);
+      dropFill();
+    },
+    [dropFill],
+  );
+
+  const fill = useCallback(
+    (suggestions: RepoSuggestions) => {
+      const changes = repoFillFields(suggestions, form);
+      const ids = Object.keys(changes) as FormField[];
+      setForm((current) => ({ ...current, ...changes })); // not setField: the fill's own fields stay marked
+      setMarked(ids); // Fill is offered only while no mark is left (after a fill that set something it is hidden)
+      setFilled({ at: Date.now(), count: ids.length, undo: ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null });
+    },
+    [form],
+  );
+
+  const undoFill = useCallback(() => {
+    setForm((current) => ({ ...current, ...undoValues(filled?.undo ?? null, marked) }));
+    dropFill();
+  }, [filled, marked, dropFill]);
 
   const setVideo = useCallback((next: UploadedVideo | null) => {
     revoke(videoRef.current);
@@ -96,10 +139,10 @@ export function useProjectForm() {
     submittingRef.current = false;
     setForm(EMPTY_FORM);
     setVideo(null);
-    setRepo(null);
+    setRepo(null); // also clears the marks and the fill
     setRepoText(null);
     setRepoLinking(false);
-  }, [setVideo]);
+  }, [setVideo, setRepo]);
 
   // Runs when the page is hidden (another page of the site opened, including the new project's
   // page after Render) and on unmount.
@@ -125,7 +168,10 @@ export function useProjectForm() {
     }
   }, [form, video, repo]);
 
-  return { form, video, repo, repoText, repoLinking, setField, setVideo, setRepo, setRepoText, setRepoLinking, submit };
+  return {
+    form, video, repo, repoText, repoLinking, marked, filled,
+    setField, setVideo, setRepo, setRepoText, setRepoLinking, fill, undoFill, submit,
+  };
 }
 
 export type ProjectFormState = ReturnType<typeof useProjectForm>;
