@@ -1,11 +1,13 @@
-"""Stand-ins for the outside world (R2 and GitHub), so tests never use the internet."""
+"""Stand-ins for the outside world (R2, GitHub and Gemini), so tests never use the internet."""
 
 import asyncio
+import json
 from pathlib import Path
 
 import httpx
 
 from app.github import GitHub
+from app.readme_reader import Gemini
 from app.storage import StoredFile
 
 
@@ -100,3 +102,59 @@ def repo_routes(owner: str, repo: str, readme: str, private: bool = False) -> Gi
 def user_routes(login: str, **fields: str | None) -> GitHubRoutes:
     """GitHub's answer for one account; `fields` are the profile values (name, bio, ...)."""
     return {f"/users/{login}": httpx.Response(200, json={"login": login, **fields})}
+
+
+STORY_ANSWER = {
+    "project_type": "web_app",
+    "category": "developer_tools",
+    "problem": "Writing web apps needs two languages.",
+    "how_it_works": "It compiles Python to a React front end.",
+    "outcome": "One Python codebase for the whole app.",
+}
+GEMINI_KEY = "test-gemini-key"
+
+
+class FakeGemini:
+    """Stands in for Google's generateContent API. Knobs a test sets: `text` (the model's text,
+    None for none), `finish_reason`, `statuses` (one HTTP status per call, in order; once the list
+    is used up every call answers 200), `error` (raised by the transport, e.g.
+    httpx.ReadTimeout) and `body` (a raw 200 body, used instead of the one built from
+    `text`). Every request is kept in `requests` (path, url, headers, body)."""
+
+    def __init__(self) -> None:
+        self.text: str | None = json.dumps(STORY_ANSWER)
+        self.finish_reason = "STOP"
+        self.statuses: list[int] = []
+        self.error: Exception | None = None
+        self.body: dict | None = None
+        self.requests: list[dict] = []
+        self.gemini = Gemini(GEMINI_KEY, transport=httpx.MockTransport(self._answer))
+
+    @property
+    def models(self) -> list[str]:
+        """The model each call went to, in order."""
+        return [r["path"].rsplit("/", 1)[1].split(":")[0] for r in self.requests]
+
+    def _answer(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(
+            {
+                "path": request.url.path,
+                "url": str(request.url),
+                "headers": dict(request.headers),
+                "body": json.loads(request.content),
+            }
+        )
+        if self.error is not None:
+            raise self.error
+        status = self.statuses.pop(0) if self.statuses else 200
+        if status != 200:
+            error = {"code": status, "status": "UNAVAILABLE", "message": "high demand"}
+            return httpx.Response(status, json={"error": error})
+        if self.body is not None:
+            return httpx.Response(200, json=self.body)
+        parts = [{"text": self.text}] if self.text else []
+        candidate = {
+            "content": {"role": "model", "parts": parts},
+            "finishReason": self.finish_reason,
+        }
+        return httpx.Response(200, json={"candidates": [candidate], "usageMetadata": {}})

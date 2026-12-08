@@ -49,6 +49,7 @@ class RepoFacts(BaseModel):
     archived: bool
     created_at: datetime
     languages: dict[str, int]  # name -> bytes
+    readme: str | None = None  # the whole README text, for the README reader; None: no README
 
 
 class GitHubUser(BaseModel):
@@ -119,9 +120,13 @@ class GitHub:
 
     async def fetch_preview(self, owner: str, repo: str) -> tuple[RepoSnapshot, RepoFacts] | None:
         """The same preview plus the facts the suggestions come from (one more request)."""
-        read = await self._read(owner, repo, with_languages=True)
-        assert read is None or read[1] is not None  # with_languages=True always builds the facts
-        return read
+        return await self._read(owner, repo, with_languages=True)
+
+    async def fetch_facts(self, owner: str, repo: str) -> RepoFacts | None:
+        """The facts alone, README included and languages left out (the README reader needs no
+        more); None when the repo does not exist or is not public."""
+        read = await self._read(owner, repo, with_languages=False)
+        return read[1] if read else None
 
     async def fetch_user(self, login: str) -> GitHubUser | None:
         """The public GitHub account, or None when there is none."""
@@ -131,7 +136,7 @@ class GitHub:
 
     async def _read(
         self, owner: str, repo: str, with_languages: bool
-    ) -> tuple[RepoSnapshot, RepoFacts | None] | None:
+    ) -> tuple[RepoSnapshot, RepoFacts] | None:
         async with self._client() as client:
             info = await self._get(client, f"/repos/{owner}/{repo}")
             if info is None or info.json()["private"]:
@@ -167,18 +172,15 @@ class GitHub:
             readme_lines=readme_preview(readme.text) if readme is not None else [],
             fetched_at=datetime.now(UTC),
         )
-        facts = (
-            RepoFacts(
-                name=data["name"],
-                description=data["description"],
-                license=(data.get("license") or {}).get("spdx_id"),
-                topics=data.get("topics") or [],
-                archived=data["archived"],
-                created_at=data["created_at"],
-                languages=languages,
-            )
-            if with_languages
-            else None
+        facts = RepoFacts(
+            name=data["name"],
+            description=data["description"],
+            license=(data.get("license") or {}).get("spdx_id"),
+            topics=data.get("topics") or [],
+            archived=data["archived"],
+            created_at=data["created_at"],
+            languages=languages,
+            readme=readme.text if readme is not None else None,
         )
         return snapshot, facts
 

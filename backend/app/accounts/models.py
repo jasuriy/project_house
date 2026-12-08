@@ -1,7 +1,7 @@
 """The account tables: people, their login sessions, and failed logins (for the login limit)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import BigInteger, ForeignKey, Identity, LargeBinary, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column
@@ -75,3 +75,16 @@ class LoginFailure(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     email: Mapped[str] = mapped_column(Text, index=True)
     failed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AiDraft(Base):
+    """How many AI drafts (README reader calls) an account asked for on one UTC day; the daily
+    limit is checked against it before the model is called."""
+
+    __tablename__ = "ai_drafts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(primary_key=True)
+    count: Mapped[int]

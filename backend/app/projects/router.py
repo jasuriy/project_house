@@ -13,6 +13,7 @@ from app.accounts.dependencies import current_user, optional_user
 from app.accounts.models import User
 from app.autofill import RepoPreview
 from app.db import get_session
+from app.errors import AppError
 from app.github import GitHub, get_github
 from app.previews import PreviewStarter, get_preview_starter, start_quietly
 from app.projects import service
@@ -27,6 +28,7 @@ from app.projects.schemas import (
     UploadTicket,
     VideoOut,
 )
+from app.readme_reader import Gemini, RepoStoryOut, get_gemini, reserve_draft, write_story
 from app.storage import Storage, get_storage
 
 router = APIRouter(prefix="/api/v1")
@@ -35,6 +37,7 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 Files = Annotated[Storage, Depends(get_storage)]
 Repos = Annotated[GitHub, Depends(get_github)]
 Previews = Annotated[PreviewStarter, Depends(get_preview_starter)]
+Writer = Annotated[Gemini | None, Depends(get_gemini)]
 # Publishing needs an account (accounts step 3); reading stays open to everyone.
 Author = Annotated[User, Depends(current_user)]
 LOGGED_IN = [Depends(current_user)]
@@ -56,6 +59,19 @@ async def create_upload(kind: UploadKind, request: UploadRequest, storage: Files
 @router.post("/repos/preview", dependencies=LOGGED_IN)
 async def preview_repo(link: RepoLink, github: Repos) -> RepoPreview:
     return await service.preview_repo_with_suggestions(github, link.url)
+
+
+@router.post("/autofill/repo-story")
+async def repo_story(
+    link: RepoLink, session: Session, github: Repos, gemini: Writer, author: Author
+) -> RepoStoryOut:
+    """The AI's draft of the type, category and story from the repository's README."""
+    if gemini is None:  # 503, not 404: a 404 would look like a backend that lacks the route
+        raise AppError(503, "ai_off", "AI drafts are not set up on this server.")
+    readme = await service.read_readme(github, link.url)
+    # Counted only once there is a README to send: a missing repo or README costs nothing.
+    await reserve_draft(session, author.id)
+    return await write_story(gemini, readme)
 
 
 # --- Render, and the project page -------------------------------------------------------------

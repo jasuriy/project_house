@@ -222,4 +222,6 @@ async def get_catalog() -> dict:
         "github_sign_in": bool(
             get_settings().github_client_id and get_settings().github_client_secret
         ),
+        # Whether the README reader is on (a Gemini key is set); the page calls it only then.
+        "ai_drafts": bool(get_settings().gemini_api_key),
     }

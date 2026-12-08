@@ -115,6 +115,15 @@ async def preview_repo_with_suggestions(github: GitHub, url: str) -> RepoPreview
     return RepoPreview(**snapshot.model_dump(), suggestions=repo_suggestions(facts))
 
 
+async def read_readme(github: GitHub, url: str) -> str:
+    """The whole README of the repository, for the README reader; same errors as Link, plus
+    `readme_missing` when there is nothing to read."""
+    readme = (await _read_repo(github.fetch_facts, url)).readme
+    if readme is None or not readme.strip():
+        raise AppError(422, "readme_missing", "This repository has no README for the AI to read.")
+    return readme
+
+
 # --- Render: the one write ------------------------------------------------------------------
 
 

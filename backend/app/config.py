@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     # (no scopes needed for public repos) raises that to 5,000.
     github_api_token: str = ""
 
+    # Optional. The Google Gemini key for the README reader (drafts the project type, category and
+    # story on the upload page; the free tier is enough). Empty: the AI part is off and the
+    # catalog says so; the rule-based fill still works.
+    gemini_api_key: str = ""
+
     # Optional. The GitHub OAuth App for "Continue with GitHub" (accounts step 4). Empty: GitHub
     # sign-in is off and the pages do not show the button.
     github_client_id: str = ""
