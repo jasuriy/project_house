@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
-import { card, PageGrid, STORY } from "@/components/page/parts";
+import { card, PageGrid } from "@/components/page/parts";
 import { Byline } from "@/components/project/sections";
 import { AiDraftChip, GitHubChip, WritingChip } from "@/components/ui/fill-chips";
 import { ApiError, type Catalog, type FormField, type Owner, api } from "@/lib/api";
@@ -23,7 +23,7 @@ const MESSAGES: Record<string, string> = {
   deliverables: "Choose at least one thing people get.",
   languages: "Add at least one language.",
   tools: "Add at least one framework or tool.",
-  video: "Add a demo video.",
+  video: "Add a demo.",
   problem: "Say what the problem is.",
   outcome: "Say what changed.",
   repo_url: "Link your GitHub repository.",
@@ -128,12 +128,8 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
     if (busy(field)) return <WritingChip />;
     return { github: <GitHubChip />, ai: <AiDraftChip />, none: undefined }[state.marks[field] ?? "none"];
   };
-  // Under the story card: why the boxes are locked, then what to do with the drafts (announced by the repo card).
-  const storyNote = state.writing
-    ? "Locked until the AI finishes."
-    : STORY.some(({ field }) => state.marks[field] === "ai")
-      ? "Check these drafts: keep only what is true for your project."
-      : null;
+  // Under the story card: why the boxes are locked. No note about the drafts: the AI chip says it (Bek, 2026-12-09).
+  const storyNote = state.writing ? "Locked until the AI finishes." : null;
   const props = { form: state.form, setField: state.setField, catalog, errorFor, chip, busy };
   return (
     <EditorLayout header={<EditorHeader done={done} onRender={render} rendering={rendering} status={status} />}>

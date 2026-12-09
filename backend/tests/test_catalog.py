@@ -30,6 +30,10 @@ async def test_catalog_lists_choices_limits_and_tech(client: AsyncClient) -> Non
 
     assert (body["max_languages"], body["max_tools"]) == (7, 5)
     assert body["upload_rules"]["video"]["max_bytes"] == 300 * 1024 * 1024
+    assert body["upload_rules"]["image"] == {
+        "content_types": ["image/jpeg", "image/png", "image/webp", "image/gif"],
+        "max_bytes": 10 * 1024 * 1024,
+    }
     tech = {t["name"]: t for t in body["tech"]}
     assert tech["Next.js"] == {"name": "Next.js", "group": "Frontend", "icon": "nextdotjs"}
     assert tech["pyannote.audio"]["icon"] is None  # no logo in simple-icons: letter badge

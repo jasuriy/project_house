@@ -23,10 +23,12 @@ FILE_EXTENSIONS = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
+    "image/gif": "gif",
 }
 # Only keys this API handed out may be used, so a request cannot copy any other stored file.
 TEMP_KEYS = {
     "video": re.compile(r"^uploads/[0-9a-f]{32}/video\.(mp4|webm)$"),
+    "image": re.compile(r"^uploads/[0-9a-f]{32}/image\.(jpg|png|webp|gif)$"),
     "poster": re.compile(r"^uploads/[0-9a-f]{32}/poster\.jpg$"),
     "avatar": re.compile(r"^uploads/[0-9a-f]{32}/avatar\.(jpg|png|webp)$"),
 }

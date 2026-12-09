@@ -5,7 +5,7 @@ No business rules here; they live in service.py.
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import catalog, uploads
@@ -15,9 +15,11 @@ from app.autofill import RepoPreview
 from app.db import get_session
 from app.errors import AppError
 from app.github import GitHub, get_github
-from app.previews import PreviewStarter, get_preview_starter, start_quietly
+from app.previews import PreviewStarter, get_preview_starter, is_gif_demo, start_quietly
 from app.projects import service
 from app.projects.schemas import (
+    DemoImageOut,
+    DemoImageRequest,
     Feed,
     Marks,
     Profile,
@@ -44,7 +46,7 @@ LOGGED_IN = [Depends(current_user)]
 # Reads also work for a visitor; a logged-in reader also learns what they liked and saved.
 Viewer = Annotated[User | None, Depends(optional_user)]
 MarkKind = Literal["like", "save"]
-UploadKind = Literal["video", "poster", "avatar"]
+UploadKind = Literal["video", "image", "poster", "avatar"]
 Category = Literal[tuple(catalog.CATEGORIES)]  # type: ignore[valid-type]
 
 
@@ -59,6 +61,15 @@ async def create_upload(kind: UploadKind, request: UploadRequest, storage: Files
 @router.post("/repos/preview", dependencies=LOGGED_IN)
 async def preview_repo(link: RepoLink, github: Repos) -> RepoPreview:
     return await service.preview_repo_with_suggestions(github, link.url)
+
+
+@router.post("/repos/demo-image", dependencies=LOGGED_IN, response_model=DemoImageOut)
+async def demo_image(
+    body: DemoImageRequest, storage: Files, github: Repos
+) -> DemoImageOut | Response:
+    """The first usable README picture of `urls`, put in the temporary folder; 204 when none."""
+    found = await service.fetch_demo_image(storage, github, body.urls)
+    return found or Response(status_code=204)
 
 
 @router.post("/autofill/repo-story")
@@ -87,7 +98,8 @@ async def create_project(
     author: Author,
 ) -> ProjectOut:
     project = await service.create_project(session, storage, github, data, owner_id=author.id)
-    await start_quietly(previews, project.id)  # the feed's short copy is made in the background
+    if project.video_key or is_gif_demo(project):  # the feed's short copy is made in the background
+        await start_quietly(previews, project.id)
     return service.to_out(project, storage, service.NEW_MARKS)
 
 

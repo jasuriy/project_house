@@ -44,3 +44,10 @@ export function storyFields(story: RepoStory, form: ProjectForm): Partial<Projec
   }
   return fields as Partial<ProjectForm>;
 }
+
+/** The demo once the README picture has arrived: it fills only an empty demo, and not after the fill was undone or replaced (`stale`). */
+export const demoAfterPicture = <T>(demo: T | null, picture: T, stale: boolean): T | null => (demo === null && !stale ? picture : demo);
+
+/** The demo after Undo: the copied picture goes, anything the person put there since (another key) stays. */
+export const demoAfterUndo = <T extends { key: string }>(demo: T | null, copiedKey: string | null): T | null =>
+  demo && demo.key === copiedKey ? null : demo;

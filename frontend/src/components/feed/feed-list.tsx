@@ -55,7 +55,7 @@ function ProjectRow({ project, catalog }: { project: ProjectCard; catalog: Catal
             src={project.poster_url}
             alt=""
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+            className={`h-full w-full object-cover ${project.demo_type === "image" ? "object-top" : ""} transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none`}
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-video-icon">

@@ -87,11 +87,15 @@ MAX_TECH_NAME = 40  # one technology name, catalog or typed by the user
 MAX_LANGUAGES = 7
 MAX_TOOLS = 5
 
-# What may be uploaded. "video" is the demo video, "poster" its first frame (a still image);
-# "avatar" is the profile photo. No SVG: it can carry script.
+# What may be uploaded. "video" and "image" are the two kinds of demo, "poster" a video's first
+# frame (a still image); "avatar" is the profile photo. No SVG: it can carry script.
 _PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 UPLOAD_RULES = {
     "video": {"content_types": ["video/mp4", "video/webm"], "max_bytes": 300 * 1024 * 1024},
+    "image": {
+        "content_types": [*_PROFILE_IMAGE_TYPES, "image/gif"],
+        "max_bytes": 10 * 1024 * 1024,
+    },
     "poster": {"content_types": ["image/jpeg"], "max_bytes": 2 * 1024 * 1024},
     "avatar": {"content_types": _PROFILE_IMAGE_TYPES, "max_bytes": 5 * 1024 * 1024},
 }
@@ -109,6 +113,7 @@ REQUIRED_TEXT = [
     "status",
 ]
 REQUIRED_LISTS = ["languages", "tools", "deliverables"]
+# "video" means the demo: a video or an image (the key stays, so an older page keeps working).
 REQUIRED_FIELDS = [*REQUIRED_TEXT, *REQUIRED_LISTS, "repo_url", "video"]
 
 LANGUAGES_GROUP = "Languages"

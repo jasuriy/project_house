@@ -25,7 +25,7 @@ import { shareMetadata } from "@/lib/share-metadata";
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const project = await fetchPublishedProject((await params).slug);
   if (!project) return {};
-  const poster = project.video?.poster_url;
+  const poster = project.video?.poster_url ?? project.image_url;
   return shareMetadata(
     `${project.name} - Prostagram`,
     project.short_description ?? undefined,

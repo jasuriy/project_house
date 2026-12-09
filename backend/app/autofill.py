@@ -59,6 +59,7 @@ class RepoSuggestions(BaseModel):
 
 class RepoPreview(RepoSnapshot):
     suggestions: RepoSuggestions
+    demo_images: list[str]  # README pictures that may become the demo, best first (at most 5)
 
 
 class GitHubUserLink(BaseModel):

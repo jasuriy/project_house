@@ -9,6 +9,7 @@ dependencies = [
     "boto3==1.44.9",
     "fastapi==0.165.0",
     "httpx==0.28.1",
+    "pillow==13.0.0",
     "pydantic-settings==2.16.3",
     "python-slugify==9.2.0",
     "sqlalchemy[asyncio]==2.1.9",

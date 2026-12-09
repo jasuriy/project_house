@@ -3,7 +3,7 @@
 // the backend; this only groups it for display.
 
 export const READY_PARTS: { label: string; fields: string[] }[] = [
-  { label: "Video", fields: ["video"] },
+  { label: "Demo", fields: ["video"] },
   { label: "Story", fields: ["problem", "outcome"] },
   { label: "About", fields: ["name", "short_description", "project_type", "category", "deliverables"] },
   { label: "Facts", fields: ["status", "license"] },

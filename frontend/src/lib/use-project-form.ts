@@ -15,22 +15,26 @@
 // a different repository, after a fill keeps the form values but drops the Undo offer and all marks
 // (the values no longer belong to the linked repository). Change then Cancel, or linking the same
 // repository again, changes nothing: the fill stays.
+// The fill also copies a README picture into the demo, but only while the demo is empty; Undo removes
+// it only while it is still that picture, and Undo or Render stop a download still running.
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
-import { AI_FIELDS, type Marks, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill";
+import { AI_FIELDS, demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill";
 
+/** The demo: a video or an image (the name and the form field `video` stay from when it could only be a video). */
 export type UploadedVideo = {
+  kind: "video" | "image";
   key: string;
   posterKey: string | null;
   fileName: string;
   size: number;
   duration: number | null;
-  // Preview from the person's own file (object URLs): no download from R2 is needed.
+  // Preview from the person's own file (object URLs): no download from R2 is needed. A copied README picture uses its signed link.
   previewUrl: string;
   posterPreviewUrl: string | null;
 };
-export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions };
+export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions; demoImages?: string[] };
 /** What a fill did: how many fields it set, and what Undo needs (null when it set none). `at` tells two
  * fills apart, so a repeat of the same words is announced again. */
 export type Filled = {
@@ -103,10 +107,16 @@ export function useProjectForm() {
   const [problem, setProblem] = useState<DraftProblem | null>(null);
   const [aiOff, setAiOff] = useState(false); // the server said the draft is off: behave as if it were not set up
   const abortRef = useRef<AbortController | null>(null);
+  const imageAbortRef = useRef<AbortController | null>(null); // the README picture being copied
+  const [copiedKey, setCopiedKey] = useState<string | null>(null); // the demo's key while it is the copied picture
   // What is typed in the repository box; null shows the linked repository instead.
   const [repoText, setRepoText] = useState<string | null>(null);
   const [repoLinking, setRepoLinking] = useState(false);
   const videoRef = useRef<UploadedVideo | null>(null);
+  const uploadingRef = useRef(false); // the person's own file is uploading: the demo counts as taken
+  const setUploading = useCallback((on: boolean) => {
+    uploadingRef.current = on;
+  }, []);
   // A ref, not state: a second click must be refused before React re-renders the button.
   const submittingRef = useRef(false);
 
@@ -120,10 +130,19 @@ export function useProjectForm() {
     });
   }, []);
 
-  // Also stops a draft still being written.
+  const setVideo = useCallback((next: UploadedVideo | null) => {
+    revoke(videoRef.current);
+    videoRef.current = next;
+    setVideoState(next);
+  }, []);
+
+  // Also stops a draft still being written and a picture still being copied.
   const dropFill = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    imageAbortRef.current?.abort();
+    imageAbortRef.current = null;
+    setCopiedKey(null);
     setWriting(false);
     setProblem(null);
     setMarks({});
@@ -177,6 +196,33 @@ export function useProjectForm() {
     [form],
   );
 
+  // The README's first usable picture goes into the demo if it is still empty when the answer comes.
+  // No answer (none usable, or an error): nothing is said and the demo stays empty.
+  const copyPicture = useCallback(
+    async (urls: string[]) => {
+      imageAbortRef.current?.abort();
+      const controller = new AbortController();
+      imageAbortRef.current = controller;
+      try {
+        const found = await api.demoImage(urls, controller.signal);
+        if (!found) return;
+        const picture: UploadedVideo = {
+          kind: "image", key: found.key, posterKey: null, fileName: found.file_name, size: found.size,
+          duration: null, previewUrl: found.url, posterPreviewUrl: null,
+        };
+        if (demoAfterPicture(videoRef.current, picture, controller.signal.aborted || uploadingRef.current) !== picture) return;
+        setVideo(picture);
+        setCopiedKey(picture.key);
+        setFilled((f) => f && { ...f, at: Date.now(), count: f.count + 1, undo: f.undo ?? {} });
+      } catch {
+        // stopped, or no picture could be fetched: the demo stays empty
+      } finally {
+        if (imageAbortRef.current === controller) imageAbortRef.current = null;
+      }
+    },
+    [setVideo],
+  );
+
   // `withAi`: the server has the AI draft (and has not switched it off), so it follows the rule fill.
   const fill = useCallback(
     (url: string, suggestions: RepoSuggestions, withAi: boolean) => {
@@ -187,25 +233,22 @@ export function useProjectForm() {
       const undo = ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null;
       setFilled({ at: Date.now(), count: ids.length, ai: 0, cut: false, gaps: [], undo });
       if (withAi) void draft(url);
+      if (repo?.demoImages?.length && !videoRef.current && !uploadingRef.current) void copyPicture(repo.demoImages);
     },
-    [form, draft],
+    [form, draft, repo, copyPicture],
   );
 
   const undoFill = useCallback(() => {
     setForm((current) => ({ ...current, ...undoValues(filled?.undo ?? null, marks) }));
+    const kept = demoAfterUndo(videoRef.current, copiedKey);
+    if (kept !== videoRef.current) setVideo(kept);
     dropFill();
-  }, [filled, marks, dropFill]);
+  }, [filled, marks, copiedKey, setVideo, dropFill]);
 
   // "Try again": only the AI part, as after the Fill button.
   const retryDraft = useCallback(() => {
     if (repo) void draft(repo.url);
   }, [repo, draft]);
-
-  const setVideo = useCallback((next: UploadedVideo | null) => {
-    revoke(videoRef.current);
-    videoRef.current = next;
-    setVideoState(next);
-  }, []);
 
   const reset = useCallback(() => {
     submittingRef.current = false;
@@ -228,10 +271,12 @@ export function useProjectForm() {
   const submit = useCallback(async (): Promise<Project> => {
     if (submittingRef.current) throw new ApiError(409, "busy", "Already rendering");
     submittingRef.current = true;
+    imageAbortRef.current?.abort(); // a picture that arrives now would be left out of the request
     try {
       return await api.createProject({
         ...form,
-        video: video && { key: video.key, file_name: video.fileName, duration_seconds: video.duration },
+        video: video?.kind === "video" ? { key: video.key, file_name: video.fileName, duration_seconds: video.duration } : null,
+        image: video?.kind === "image" ? { key: video.key, file_name: video.fileName } : null,
         poster_key: video?.posterKey ?? null,
         repo_url: repo?.url ?? null,
       });
@@ -242,7 +287,7 @@ export function useProjectForm() {
   }, [form, video, repo]);
 
   return {
-    form, video, repo, repoText, repoLinking, marks, filled, writing, problem, aiOff,
+    form, video, demoFromGitHub: !!video && video.key === copiedKey, setUploading, repo, repoText, repoLinking, marks, filled, writing, problem, aiOff,
     setField, setVideo, setRepo, setRepoText, setRepoLinking, fill, retryDraft, undoFill, submit,
   };
 }

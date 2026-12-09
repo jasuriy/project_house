@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, LoaderCircle, Undo } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { RepoIdentity } from "@/components/page/parts";
 import { box, Field, FormSection } from "@/components/ui/form";
@@ -156,10 +156,10 @@ export function RepoEditor({
     state.setRepoLinking(true);
     setError(null);
     try {
-      const { suggestions, ...snapshot } = await api.previewRepo(text);
+      const { suggestions, demo_images: demoImages, ...snapshot } = await api.previewRepo(text);
       if (snapshot.html_url === state.repo?.url) return cancel(); // the same repository: the fill stays
       flushSync(() => {
-        state.setRepo({ url: snapshot.html_url, snapshot, suggestions });
+        state.setRepo({ url: snapshot.html_url, snapshot, suggestions, demoImages });
         state.setRepoText(null);
         setEditing(false);
       });
@@ -204,6 +204,13 @@ export function RepoEditor({
     const next = ["repo-retry", "repo-fill", "repo-change"].map((id) => document.getElementById(id)).find((el) => el && !(el as HTMLButtonElement).disabled);
     next?.focus();
   }, [state.writing, filled, problem]);
+  // A copied picture made the fill count after all (it set nothing before): Fill is gone and focus with it, so go to Undo.
+  const undoShown = !!filled?.undo;
+  const undoWasShown = useRef(undoShown);
+  useLayoutEffect(() => {
+    if (undoShown && !undoWasShown.current && document.activeElement === document.body) document.getElementById("repo-undo")?.focus();
+    undoWasShown.current = undoShown;
+  }, [undoShown]);
   const undo = () => {
     flushSync(() => state.undoFill()); // the Fill button is back in the page before it takes focus
     document.getElementById("repo-fill")?.focus(); // the Undo button is gone

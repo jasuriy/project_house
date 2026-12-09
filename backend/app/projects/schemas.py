@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     AfterValidator,
@@ -67,6 +67,13 @@ class VideoUpload(BaseModel):
     duration_seconds: float | None = Field(default=None, ge=0)
 
 
+class ImageUpload(BaseModel):
+    """The demo image the browser already uploaded to the temporary folder."""
+
+    key: str = Field(max_length=300)
+    file_name: str | None = Field(default=None, max_length=200)
+
+
 class ProjectCreate(BaseModel):
     """Everything on the upload page, sent once when Render is pressed.
 
@@ -91,7 +98,9 @@ class ProjectCreate(BaseModel):
     started_on: date | None = None
     finished_on: date | None = None
     ongoing: bool = False
+    # One demo: a video or an image, never both (the service answers 422).
     video: VideoUpload | None = None
+    image: ImageUpload | None = None
     poster_key: str | None = Field(default=None, max_length=300)
     # Required like the others (an empty box counts as missing); the DB column stays nullable for
     # projects made before the repository became required.
@@ -115,6 +124,22 @@ class UploadTicket(BaseModel):
 
 class RepoLink(BaseModel):
     url: str = Field(max_length=300)
+
+
+class DemoImageRequest(BaseModel):
+    """README picture addresses from /repos/preview; the server checks each one again."""
+
+    urls: Annotated[list[Annotated[str, StringConstraints(max_length=500)]], Field(max_length=5)]
+
+
+class DemoImageOut(BaseModel):
+    """A README picture now waiting in the temporary folder, to be sent as `image` on Render."""
+
+    key: str
+    url: str
+    content_type: str
+    size: int
+    file_name: str
 
 
 class VideoOut(BaseModel):
@@ -165,6 +190,7 @@ class ProjectOut(Marks):
     finished_on: date | None
     ongoing: bool
     video: VideoOut | None
+    image_url: str | None  # the demo image (signed link); None when the demo is a video or empty
     repo_url: str | None
     repo: RepoSnapshot | None
     owner: Owner
@@ -184,6 +210,7 @@ class ProjectCard(Marks):
     status: str | None
     languages: list[str]
     tools: list[str]
+    demo_type: Literal["video", "image"]  # image: no video, the card shows the picture itself
     poster_url: str | None
     preview_url: str | None
     published_at: datetime

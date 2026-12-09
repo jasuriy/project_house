@@ -72,6 +72,13 @@ async def reflex_payload(client: AsyncClient, storage: FakeStorage, poster: bool
     return payload
 
 
+async def image_payload(
+    client: AsyncClient, storage: FakeStorage, content_type: str = "image/png"
+) -> dict:
+    key = await upload(client, storage, "image", content_type, 1000)
+    return {**REFLEX, "image": {"key": key, "file_name": "shot"}}
+
+
 async def row_count() -> int:
     async with SessionFactory() as session:
         return await session.scalar(select(func.count()).select_from(Project))
@@ -97,6 +104,18 @@ async def test_upload_link_is_given_only_for_allowed_files(client: AsyncClient) 
     assert ticket["key"].startswith("uploads/")
     assert ticket["key"].endswith("/video.mp4")
     assert ticket["headers"] == {"Content-Type": "video/mp4"}
+
+
+async def test_image_link_is_given_for_pictures_up_to_10_mb(client: AsyncClient) -> None:
+    url = "/api/v1/uploads/image/url"
+
+    gif = await client.post(url, json={"content_type": "image/gif", "size": 10 * MB})
+    too_big = await client.post(url, json={"content_type": "image/png", "size": 10 * MB + 1})
+    svg = await client.post(url, json={"content_type": "image/svg+xml", "size": 10})
+
+    assert gif.json()["key"].endswith("/image.gif")
+    assert too_big.json()["error"]["code"] == "upload_too_large"
+    assert svg.json()["error"]["code"] == "upload_type_not_allowed"
 
 
 async def test_repo_preview_reads_github_and_stores_nothing(
@@ -149,6 +168,79 @@ async def test_render_moves_the_files_and_writes_one_row(
     assert all(f"/{body['id']}/" in k for k in final_keys(storage))
     assert payload["video"]["key"] in storage.deleted
     assert payload["poster_key"] in storage.deleted
+
+
+@pytest.mark.parametrize(
+    ("content_type", "extension"),
+    [("image/jpeg", "jpg"), ("image/png", "png"), ("image/webp", "webp"), ("image/gif", "gif")],
+)
+async def test_render_with_an_image_keeps_it_as_the_poster_and_no_video(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None, content_type: str, extension: str
+) -> None:
+    payload = await image_payload(client, storage, content_type)
+
+    response = await client.post("/api/v1/projects", json=payload)
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["video"] is None
+    assert body["image_url"].startswith(f"https://r2.test/download/posters/{body['id']}/")
+    assert body["image_url"].endswith(f".{extension}")
+    async with SessionFactory() as session:
+        project = (await session.scalars(select(Project))).one()
+    assert (project.video_key, project.video_content_type, project.video_size) == (None,) * 3
+    assert project.poster_key == body["image_url"].removeprefix("https://r2.test/download/")
+    assert final_keys(storage) == [project.poster_key]
+    assert payload["image"]["key"] in storage.deleted
+    page = (await client.get("/api/v1/projects/by-slug/reflex")).json()
+    assert page["video"] is None and page["image_url"] == body["image_url"]
+
+
+async def test_a_video_project_has_no_image_url(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    created = await client.post("/api/v1/projects", json=await reflex_payload(client, storage))
+
+    assert created.json()["image_url"] is None
+
+
+async def test_render_refuses_a_video_and_an_image_together(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    payload = {**await reflex_payload(client, storage), **await image_payload(client, storage)}
+
+    response = await client.post("/api/v1/projects", json=payload)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "demo_conflict"
+    assert await row_count() == 0
+    assert final_keys(storage) == []
+
+
+async def test_render_without_a_video_or_an_image_names_video_as_missing(
+    client: AsyncClient,
+) -> None:
+    response = await client.post("/api/v1/projects", json=REFLEX)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["message"] == "Missing: video"
+
+
+async def test_an_image_key_of_the_wrong_kind_is_refused(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    # A temporary key handed out for a video is no image, and an image never reached R2.
+    video_key = await upload(client, storage, "video", "video/mp4", 10)
+    never_uploaded = "uploads/" + "c" * 32 + "/image.png"
+
+    wrong_kind = await client.post("/api/v1/projects", json={**REFLEX, "image": {"key": video_key}})
+    missing = await client.post(
+        "/api/v1/projects", json={**REFLEX, "image": {"key": never_uploaded}}
+    )
+
+    assert wrong_kind.json()["error"]["code"] == "upload_key_invalid"
+    assert missing.json()["error"]["code"] == "upload_missing"
+    assert await row_count() == 0
 
 
 async def test_render_reads_no_languages_and_stores_the_plain_snapshot(
@@ -257,6 +349,20 @@ async def test_project_without_a_valid_first_frame_is_saved_without_it(
     assert response.json()["video"]["poster_url"] is None
 
 
+async def test_a_poster_key_naming_a_published_file_is_not_deleted(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    storage.put("videos/other-project/x.mp4", 10, "video/mp4")  # someone's published video
+    payload = await reflex_payload(client, storage, poster=False)
+    payload["poster_key"] = "videos/other-project/x.mp4"
+
+    response = await client.post("/api/v1/projects", json=payload)
+
+    assert response.status_code == 201, response.text
+    assert "videos/other-project/x.mp4" in storage.files
+    assert "videos/other-project/x.mp4" not in storage.deleted
+
+
 async def test_project_without_a_repository_is_refused(
     client: AsyncClient, storage: FakeStorage
 ) -> None:
@@ -348,6 +454,24 @@ async def test_project_is_found_by_its_address_with_fresh_links(
     assert links.json()["url"].startswith("https://r2.test/download/videos/")
 
 
+async def test_feed_card_says_whether_its_demo_is_a_video_or_an_image(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    await client.post("/api/v1/projects", json=await reflex_payload(client, storage))
+    await client.post(
+        "/api/v1/projects", json={**await image_payload(client, storage), "name": "Pic"}
+    )
+
+    items = (await client.get("/api/v1/projects")).json()["items"]
+
+    assert {item["name"]: item["demo_type"] for item in items} == {
+        "Reflex": "video",
+        "Pic": "image",
+    }
+    pic = next(item for item in items if item["name"] == "Pic")
+    assert pic["poster_url"].endswith(".png") and pic["preview_url"] is None
+
+
 async def test_unknown_address_is_not_found(client: AsyncClient) -> None:
     response = await client.get("/api/v1/projects/by-slug/nothing-here")
 
@@ -388,6 +512,7 @@ async def test_feed_lists_newest_first_with_filters_and_search(
     assert feed[1]["poster_url"].startswith("https://r2.test/download/posters/")
     assert feed[0]["poster_url"] is None
     assert feed[0]["preview_url"] is None  # made after Render, by the preview job
+    assert [p["demo_type"] for p in feed] == ["video", "video"]
     assert set(feed[1]) == {
         "slug",
         "name",
@@ -397,6 +522,7 @@ async def test_feed_lists_newest_first_with_filters_and_search(
         "status",
         "languages",
         "tools",
+        "demo_type",
         "poster_url",
         "preview_url",
         "published_at",

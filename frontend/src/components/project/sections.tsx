@@ -151,10 +151,18 @@ export function RepoPreview({ project }: { project: Project }) {
 export function VideoFrame({ project }: { project: Project }) {
   return (
     <section
-      aria-label="Demo video"
+      aria-label="Demo"
       className="relative aspect-video overflow-hidden rounded-[16px] border border-line bg-video-bg shadow-lift"
     >
-      <DemoVideo slug={project.slug} video={project.video} />
+      {!project.video && project.image_url ? (
+        <div className="h-full w-full bg-video-dark">
+          {/* A signed R2 link that changes on every request: a plain img, not the image optimizer. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={project.image_url} alt={`Demo of ${project.name ?? "the project"}`} className="h-full w-full object-contain" />
+        </div>
+      ) : (
+        <DemoVideo slug={project.slug} video={project.video} />
+      )}
     </section>
   );
 }

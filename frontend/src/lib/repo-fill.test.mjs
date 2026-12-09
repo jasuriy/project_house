@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's own test runner; Node strips the types from repo-fill.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AI_FIELDS, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill.ts";
+import { AI_FIELDS, demoAfterPicture, demoAfterUndo, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill.ts";
 
 const suggestions = {
   name: "data-tool",
@@ -71,4 +71,23 @@ test("repoFillFields never produces an AI field (draft() reads the pre-fill form
   const keys = Object.keys(repoFillFields(everything, { ...form, name: null, short_description: null, status: null, tools: [], deliverables: [] }));
   assert.ok(keys.length > 0);
   assert.deepEqual(keys.filter((k) => AI_FIELDS.includes(k)), []);
+});
+
+const picture = { key: "uploads/a/image.png" };
+const chosen = { key: "uploads/b/video.mp4" };
+
+test("demoAfterPicture: the README picture fills an empty demo", () => {
+  assert.equal(demoAfterPicture(null, picture, false), picture);
+});
+
+test("demoAfterPicture: a late answer is ignored once a file was chosen, or after Undo or a new fill (stale)", () => {
+  assert.equal(demoAfterPicture(chosen, picture, false), chosen);
+  assert.equal(demoAfterPicture(null, picture, true), null);
+});
+
+test("demoAfterUndo: removes the copied picture, keeps a replaced demo and an empty one", () => {
+  assert.equal(demoAfterUndo(picture, picture.key), null);
+  assert.equal(demoAfterUndo(chosen, picture.key), chosen);
+  assert.equal(demoAfterUndo(null, picture.key), null);
+  assert.equal(demoAfterUndo(chosen, null), chosen);
 });
