@@ -294,16 +294,10 @@ export function RepoEditor({
           <>
             <RepoIdentity repo={repo} />
             {suggestions && !filled?.undo && !problem && (
-              <div className="flex flex-col gap-[8px]">
-                <button type="button" id="repo-fill" onClick={fill} className={`${primary} self-start`}>
-                  Fill the form from this repository
-                </button>
-                <p className="text-cap text-muted">
-                  {aiDrafts && !state.aiOff
-                    ? "Copies what GitHub knows about the repository, and the AI drafts the type, category and story from the README. You can undo it."
-                    : "Copies what GitHub knows about the repository into the form. You can undo it."}
-                </p>
-              </div>
+              // No caption under the button: the button says what it does (Bek, 2026-12-09).
+              <button type="button" id="repo-fill" onClick={fill} className={`${primary} self-start`}>
+                Fill from this repo
+              </button>
             )}
             {/* The live region stays in the page, empty, so the text put in it is announced; a new key for
                 each fill makes a repeat of the same words a new text. Undo stays outside it. */}
