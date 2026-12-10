@@ -1,6 +1,6 @@
 "use client";
 
-import { CodeXml, FileText, Globe, Layers, Monitor, Smartphone, Sparkle, Tag, type LucideIcon } from "lucide-react";
+import { AppWindow, CodeXml, FileText, Globe, Layers, Monitor, Smartphone, Sparkle, Tag, Terminal, type LucideIcon } from "lucide-react";
 import { DeliverableIcon } from "@/components/page/parts";
 import { ChipsField } from "@/components/ui/chips-field";
 import { Field, FormSection, SelectField, TextAreaField, TextField } from "@/components/ui/form";
@@ -13,6 +13,8 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   library: Layers,
   api: CodeXml,
   mobile_app: Smartphone,
+  cli_tool: Terminal,
+  desktop_app: AppWindow,
 };
 
 /** About the project: the fields of the project page's name card. */

@@ -15,6 +15,8 @@ PROJECT_TYPES = {
     "library": "Library",
     "api": "API",
     "mobile_app": "Mobile app",
+    "cli_tool": "CLI tool",
+    "desktop_app": "Desktop app",
 }
 
 CATEGORIES = {
@@ -46,6 +48,8 @@ DELIVERABLES = {
     "source_code": "Source code",
     "hosted_web_app": "Hosted web app",
     "mobile_app": "Mobile app",
+    "cli_tool": "CLI tool",
+    "desktop_app": "Desktop app",
     "docker_setup": "Docker setup",
     "package": "Package (PyPI/npm)",
     "api": "API",
