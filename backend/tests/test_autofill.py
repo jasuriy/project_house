@@ -279,6 +279,8 @@ async def test_story_keeps_the_catalog_choices_and_cuts_the_text(
             "problem": " ".join(["word"] * 300),
             "how_it_works": "It works.",
             "outcome": "",
+            "short_description": "",
+            "tools": [],
         }
     )
 
@@ -319,8 +321,49 @@ async def test_story_request_carries_the_readme_and_the_key_only_in_the_header(
         "problem",
         "how_it_works",
         "outcome",
+        "short_description",
+        "tools",
     }
     assert "ada@example.com" not in json.dumps(body) and "Ada Author" not in json.dumps(body)
+
+
+async def test_story_short_description_is_cut_to_160_and_blank_is_none(
+    client: AsyncClient, author: dict, reflex: None, gemini: FakeGemini
+) -> None:
+    gemini.text = json.dumps({**STORY_ANSWER, "short_description": " ".join(["word"] * 100)})
+    long = await client.post(STORY, json=REFLEX)
+    gemini.text = json.dumps({**STORY_ANSWER, "short_description": "  "})
+    blank = await client.post(STORY, json=REFLEX)
+
+    assert len(long.json()["short_description"]) <= 160
+    assert long.json()["short_description"].endswith("word")  # cut between words
+    assert blank.json()["short_description"] is None
+
+
+async def test_story_tools_are_catalog_names_without_repeats_languages_or_more_than_5(
+    client: AsyncClient, author: dict, reflex: None, gemini: FakeGemini
+) -> None:
+    named = ["react", "Next.JS", "REACT", "Python", "made-up", "docker", "redis", "git", "nginx"]
+    gemini.text = json.dumps({**STORY_ANSWER, "tools": named})
+
+    response = await client.post(STORY, json=REFLEX)
+
+    assert response.status_code == 200, response.text
+    # "Python" is a language and "made-up" is off the list: dropped without an error
+    assert response.json()["tools"] == ["React", "Next.js", "Docker", "Redis", "Git"]
+
+
+async def test_story_sends_the_github_description_as_a_hint_inside_its_own_tags(
+    client: AsyncClient, author: dict, reflex: None, gemini: FakeGemini
+) -> None:
+    await client.post(STORY, json=REFLEX)
+
+    body = gemini.requests[0]["body"]
+    user_text = body["contents"][0]["parts"][0]["text"]
+    assert user_text.startswith("<description>\nWeb apps in pure Python.\n</description>\n<readme>")
+    assert "Web apps in pure Python." not in body["systemInstruction"]["parts"][0]["text"]
+    assert "Docker" in body["systemInstruction"]["parts"][0]["text"]
+    assert "Python" not in body["systemInstruction"]["parts"][0]["text"].split("- tools:")[1]
 
 
 async def test_story_sends_only_the_first_60000_characters_and_says_so(
@@ -332,7 +375,7 @@ async def test_story_sends_only_the_first_60000_characters_and_says_so(
 
     sent = gemini.requests[0]["body"]["contents"][0]["parts"][0]["text"]
     assert "x" * 60_000 in sent
-    assert "y" not in sent
+    assert "xy" not in sent  # not one character past the limit (the description has its own "y")
     assert response.json()["readme_cut"] is True
 
 

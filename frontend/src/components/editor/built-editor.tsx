@@ -9,7 +9,7 @@ import type { Catalog } from "@/lib/api";
 import type { SectionProps } from "./shared";
 
 /** Built with: programming languages and frameworks & tools (at most 7 and 5, D26). */
-export function BuiltEditor({ form, setField, catalog, errorFor, chip }: SectionProps) {
+export function BuiltEditor({ form, setField, catalog, errorFor, chip, busy }: SectionProps) {
   const toOption = (t: Catalog["tech"][number]): TagOption => ({
     value: t.name,
     label: t.name,
@@ -52,6 +52,7 @@ export function BuiltEditor({ form, setField, catalog, errorFor, chip }: Section
           maxLength={catalog.max_tech_name}
           maxItems={catalog.max_tools}
           invalid={!!errorFor("tools")}
+          busy={busy("tools")}
           onChange={(v) => setField("tools", v)}
         />
       </Field>

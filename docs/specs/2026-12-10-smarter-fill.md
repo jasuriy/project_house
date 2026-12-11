@@ -54,6 +54,12 @@ Checked 2026-12-10 without an AI call (root files from the GitHub API, README by
 
 Description: an AI summary for all four (each has a README).
 
+Measured 2026-12-11 with step 2 built (real Gemini, 8 repos): every AI description was 1-2 complete
+sentences of 100-130 characters, sharing at most 6 consecutive words with its README. nanoGPT's AI
+tools were PyTorch only (not Hugging Face). Its type came out `cli_tool` in 2 of 3 runs until the
+prompt got one-line definitions of `cli_tool`, `ai_model` and `desktop_app`; then `ai_model` 3 of 3,
+with btop and gitui still `cli_tool`.
+
 ## 4. Fill rules the change must keep
 
 - **Undo:** description and tools are now written twice (GitHub, then the AI). Undo must bring back

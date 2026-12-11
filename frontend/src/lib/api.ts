@@ -77,6 +77,8 @@ export type RepoStory = {
   problem: string | null;
   how_it_works: string | null;
   outcome: string | null;
+  short_description: string | null;
+  tools: string[]; // catalog names only
   readme_cut: boolean; // only the first part of a long README was read
 };
 

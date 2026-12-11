@@ -19,7 +19,7 @@ export const box =
  * What a locked box shows while the AI writes its value: a dashed, tinted cover with pulsing bars (they
  * stand still under reduced motion). Put it inside the control's `relative` wrapper.
  */
-function Waiting({ bars }: { bars: number[] }) {
+export function Waiting({ bars }: { bars: number[] }) {
   return (
     <span
       aria-hidden="true"

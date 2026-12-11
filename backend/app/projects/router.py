@@ -79,10 +79,10 @@ async def repo_story(
     """The AI's draft of the type, category and story from the repository's README."""
     if gemini is None:  # 503, not 404: a 404 would look like a backend that lacks the route
         raise AppError(503, "ai_off", "AI drafts are not set up on this server.")
-    readme = await service.read_readme(github, link.url)
+    readme, description = await service.read_readme(github, link.url)
     # Counted only once there is a README to send: a missing repo or README costs nothing.
     await reserve_draft(session, author.id)
-    return await write_story(gemini, readme)
+    return await write_story(gemini, readme, description)
 
 
 # --- Render, and the project page -------------------------------------------------------------

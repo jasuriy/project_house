@@ -151,13 +151,13 @@ async def fetch_demo_image(
     )
 
 
-async def read_readme(github: GitHub, url: str) -> str:
-    """The whole README of the repository, for the README reader; same errors as Link, plus
-    `readme_missing` when there is nothing to read."""
-    readme = (await _read_repo(github.fetch_facts, url)).readme
-    if readme is None or not readme.strip():
+async def read_readme(github: GitHub, url: str) -> tuple[str, str | None]:
+    """The whole README and the GitHub description of the repository, for the README reader; same
+    errors as Link, plus `readme_missing` when there is nothing to read."""
+    facts = await _read_repo(github.fetch_facts, url)
+    if facts.readme is None or not facts.readme.strip():
         raise AppError(422, "readme_missing", "This repository has no README for the AI to read.")
-    return readme
+    return facts.readme, facts.description
 
 
 # --- Render: the one write ------------------------------------------------------------------

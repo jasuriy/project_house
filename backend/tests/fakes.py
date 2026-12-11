@@ -110,6 +110,8 @@ STORY_ANSWER = {
     "problem": "Writing web apps needs two languages.",
     "how_it_works": "It compiles Python to a React front end.",
     "outcome": "One Python codebase for the whole app.",
+    "short_description": "Reflex builds full web apps in pure Python.",
+    "tools": ["React"],
 }
 GEMINI_KEY = "test-gemini-key"
 

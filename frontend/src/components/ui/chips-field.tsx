@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, X } from "lucide-react";
-import { box } from "./form";
+import { box, Waiting } from "./form";
 import { Popover } from "./popover";
 import { TagPicker, type TagOption } from "./tag-picker";
 
@@ -20,6 +20,7 @@ export function ChipsField({
   maxLength,
   maxItems,
   invalid,
+  busy,
 }: {
   id: string;
   label: string;
@@ -31,6 +32,8 @@ export function ChipsField({
   maxLength?: number;
   maxItems?: number;
   invalid?: boolean;
+  /** Locked while the AI writes it. */
+  busy?: boolean;
 }) {
   const byValue = new Map(options.map((o) => [o.value, o]));
   const count = maxItems ? `${values.length} of ${maxItems} chosen` : `${values.length} chosen`;
@@ -48,7 +51,7 @@ export function ChipsField({
         <div
           className={`${box} ${invalid ? "border-danger" : open ? "border-primary" : "border-field-line"} relative flex min-h-[44px] flex-wrap items-center gap-[8px] py-[calc((42px-var(--chip))/2)] pl-[14px] pr-[40px] has-[[data-trigger]:focus-visible]:border-primary has-[[data-trigger]:focus-visible]:shadow-halo`}
         >
-          {values.length > 0 && (
+          {values.length > 0 && !busy && ( // the waiting look replaces the chips: they sit above it otherwise
             <ul aria-label={label} className="pointer-events-none relative z-10 flex flex-wrap gap-[8px]">
               {values.map((value) => {
                 const option = byValue.get(value);
@@ -59,6 +62,7 @@ export function ChipsField({
                     <button
                       type="button"
                       aria-label={`Remove ${option?.label ?? value}`}
+                      disabled={busy}
                       onClick={() => {
                         onChange(values.filter((v) => v !== value));
                         // The removed chip's button is gone with it; keep the keyboard in the field.
@@ -81,6 +85,8 @@ export function ChipsField({
             aria-expanded={open}
             aria-controls={panelId}
             aria-describedby={describedBy}
+            aria-busy={busy || undefined}
+            disabled={busy}
             onClick={toggle}
             className="absolute inset-0 cursor-pointer rounded-[10px] pl-[14px] pr-[40px] text-left outline-none"
           >
@@ -90,6 +96,7 @@ export function ChipsField({
             </span>
             <ChevronDown size={18} strokeWidth={2} aria-hidden="true" className="absolute right-[14px] top-1/2 -translate-y-1/2 text-ink" />
           </button>
+          {busy && <Waiting bars={[55]} />}
         </div>
       )}
     >

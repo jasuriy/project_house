@@ -36,8 +36,8 @@ const MESSAGES: Record<string, string> = {
 /** `owner`: the logged-in person, shown as the author; null when the server could not say. */
 export function ProjectEditor({ owner }: { owner: Owner | null }) {
   const router = useRouter();
-  const state = useProjectForm();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const state = useProjectForm(catalog?.max_tools);
   const [catalogError, setCatalogError] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [rendering, setRendering] = useState(false);

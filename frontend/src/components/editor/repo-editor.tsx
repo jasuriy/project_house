@@ -8,6 +8,7 @@ import { box, Field, FormSection } from "@/components/ui/form";
 import { AiDraftChip, GitHubChip } from "@/components/ui/fill-chips";
 import { GitHubIcon } from "@/components/ui/icons";
 import { ApiError, type FormField, api } from "@/lib/api";
+import { AI_TEXT_FIELDS } from "@/lib/repo-fill";
 import { type DraftProblem, type Filled, linkedRepoText, type ProjectFormState } from "@/lib/use-project-form";
 
 const button =
@@ -27,12 +28,12 @@ const small =
   "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-field-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-halo disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card";
 
 const plural = (n: number) => `${n} ${n === 1 ? "field" : "fields"}`;
-const GAP_NAMES = { project_type: "type", category: "category", problem: "the problem", how_it_works: "how it works", outcome: "the result" };
+const GAP_NAMES = { project_type: "type", category: "category", problem: "the problem", how_it_works: "how it works", outcome: "the result", short_description: "a short description" };
 
-/** One plain line for the fields the AI left empty, or null when it wrote all five. */
+/** One plain line for the fields the AI left empty, or null when it wrote them all. */
 function gapsLine(gaps: FormField[]) {
   if (gaps.length === 0) return null;
-  if (gaps.length === 5) return "The README did not say enough for the AI to draft anything.";
+  if (gaps.length === AI_TEXT_FIELDS.length) return "The README did not say enough for the AI to draft anything.";
   const names = gaps.map((g) => GAP_NAMES[g as keyof typeof GAP_NAMES]);
   return `The README did not say enough for ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`;
 }
@@ -48,7 +49,7 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
           The AI is writing from the README...
         </span>
         <span className={line}>
-          {filled.count > 0 && `${plural(filled.count)} ${filled.count === 1 ? "is" : "are"} already copied from GitHub. `}Type, category and the story follow in a few seconds.
+          {filled.count > 0 && `${plural(filled.count)} ${filled.count === 1 ? "is" : "are"} already copied from GitHub. `}The rest follows in a few seconds.
         </span>
       </>
     );

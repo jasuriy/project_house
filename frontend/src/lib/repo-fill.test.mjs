@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's own test runner; Node strips the types from repo-fill.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AI_FIELDS, demoAfterPicture, demoAfterUndo, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill.ts";
+import { AI_FIELDS, AI_TEXT_FIELDS, demoAfterPicture, demoAfterUndo, mergeTools, repoFillFields, storyFields, storyGaps, undoValues, undoWithDraft } from "./repo-fill.ts";
 
 const suggestions = {
   name: "data-tool",
@@ -51,7 +51,7 @@ test("undoValues: puts back only the fields still marked, GitHub or AI; an edite
   assert.deepEqual(undoValues(null, { name: "github" }), {});
 });
 
-const story = { project_type: "library", category: null, problem: "Slow reports", how_it_works: "", outcome: "  ", readme_cut: false };
+const story = { project_type: "library", category: null, problem: "Slow reports", how_it_works: "", outcome: "  ", short_description: null, tools: [], readme_cut: false };
 
 test("storyFields: null, empty and blank values are skipped, the rest replace", () => {
   assert.deepEqual(storyFields(story, form), { project_type: "library", problem: "Slow reports" });
@@ -61,16 +61,53 @@ test("storyFields: a value equal to the current one is not returned", () => {
   assert.deepEqual(storyFields(story, { ...form, project_type: "library", problem: "Slow reports" }), {});
 });
 
-test("storyGaps: names the fields the AI left empty, not the ones skipped for being equal", () => {
-  assert.deepEqual(storyGaps(story), ["category", "how_it_works", "outcome"]);
-  assert.deepEqual(storyGaps({ ...story, project_type: null, category: null, problem: null }), [...AI_FIELDS]);
+test("storyGaps: names the text fields the AI left empty, not the ones skipped for being equal, and never the tools", () => {
+  assert.deepEqual(storyGaps(story), ["category", "how_it_works", "outcome", "short_description"]);
+  assert.deepEqual(storyGaps({ ...story, project_type: null, category: null, problem: null }), [...AI_TEXT_FIELDS]);
+  assert.ok(!AI_TEXT_FIELDS.includes("tools") && AI_FIELDS.includes("tools"));
 });
 
-test("repoFillFields never produces an AI field (draft() reads the pre-fill form and relies on that)", () => {
-  const everything = { ...suggestions, short_description: "d", status: "archived", tools: ["Docker"], deliverables: ["source_code"] };
-  const keys = Object.keys(repoFillFields(everything, { ...form, name: null, short_description: null, status: null, tools: [], deliverables: [] }));
-  assert.ok(keys.length > 0);
-  assert.deepEqual(keys.filter((k) => AI_FIELDS.includes(k)), []);
+test("storyFields: the AI's short description replaces GitHub's, a blank one leaves it", () => {
+  const afterGitHub = { ...form, short_description: "A monitor of resources" };
+  assert.deepEqual(storyFields({ ...story, short_description: "Shows CPU, memory and disk use in the terminal." }, afterGitHub), {
+    project_type: "library",
+    problem: "Slow reports",
+    short_description: "Shows CPU, memory and disk use in the terminal.",
+  });
+  assert.equal("short_description" in storyFields({ ...story, short_description: "  " }, afterGitHub), false);
+});
+
+test("mergeTools: AI first, then GitHub, no repeats whatever the case (first spelling stays), at most max", () => {
+  assert.deepEqual(mergeTools(["React", "Vite"], ["vite", "Docker", "Redis"], 4), ["React", "Vite", "Docker", "Redis"]);
+  assert.deepEqual(mergeTools(["React", "Vite"], ["Docker", "Redis", "Git", "Nginx"], 5), ["React", "Vite", "Docker", "Redis", "Git"]);
+  assert.deepEqual(mergeTools([], ["Docker"]), ["Docker"]);
+});
+
+test("storyFields: tools are the AI's then GitHub's, capped; an AI with no tools leaves the field alone", () => {
+  const afterGitHub = { ...form, tools: ["Docker", "Git"] };
+  const fields = storyFields({ ...story, tools: ["PyTorch", "docker"] }, afterGitHub, ["Docker", "Git", "Redis"], 3);
+  assert.deepEqual(fields.tools, ["PyTorch", "docker", "Git"]);
+  assert.equal("tools" in storyFields(story, afterGitHub, ["Docker", "Git"], 5), false);
+  assert.equal("tools" in storyFields({ ...story, tools: ["Docker", "Git"] }, afterGitHub, [], 5), false); // equal to what the form holds
+});
+
+test("undoWithDraft: a field GitHub filled keeps its value from before the GitHub step, the others take the form's now", () => {
+  const before = { ...form, short_description: "Mine", tools: ["Docker"], problem: "Typed" };
+  const github = repoFillFields({ ...suggestions, short_description: "From GitHub", tools: ["Vite"] }, before);
+  assert.deepEqual(github.short_description, "From GitHub");
+  const undo = { short_description: "Mine", tools: ["Docker"] }; // what fill() stored
+  // The AI step right after the fill sees the pre-fill form; Try again later sees the filled one: same Undo.
+  for (const seen of [before, { ...before, ...github }]) {
+    const held = undoWithDraft(undo, seen, github);
+    assert.equal(held.short_description, "Mine");
+    assert.deepEqual(held.tools, ["Docker"]);
+    assert.equal(held.problem, "Typed");
+  }
+  // Undo after the AI took both over puts back the person's own values, not GitHub's.
+  const held = undoWithDraft(undo, { ...before, ...github }, github);
+  assert.deepEqual(undoValues(held, { short_description: "ai", tools: "ai" }), { short_description: "Mine", tools: ["Docker"] });
+  // A GitHub field the person edited since is no longer GitHub's: their edit is what Undo holds.
+  assert.equal(undoWithDraft(undo, { ...before, short_description: "Edited" }, { tools: ["Vite"] }).short_description, "Edited");
 });
 
 const picture = { key: "uploads/a/image.png" };

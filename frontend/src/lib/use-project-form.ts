@@ -20,7 +20,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
-import { AI_FIELDS, demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, storyGaps, undoValues } from "./repo-fill";
+import { demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, storyGaps, undoValues, undoWithDraft } from "./repo-fill";
 
 /** The demo: a video or an image (the name and the form field `video` stay from when it could only be a video). */
 export type UploadedVideo = {
@@ -39,7 +39,7 @@ export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: Re
  * fills apart, so a repeat of the same words is announced again. */
 export type Filled = {
   at: number;
-  count: number; // fields set from GitHub
+  count: number; // fields set from GitHub (a field the AI then took over counts under `ai` only)
   ai: number; // fields the AI draft set
   cut: boolean; // the AI read only the first part of a long README
   gaps: FormField[]; // the fields the AI answered empty
@@ -97,7 +97,8 @@ function revoke(video: UploadedVideo | null) {
   if (video.posterPreviewUrl) URL.revokeObjectURL(video.posterPreviewUrl);
 }
 
-export function useProjectForm() {
+/** `maxTools`: the catalog's limit for the tools the fill writes (unknown until the catalog has loaded; no fill happens before). */
+export function useProjectForm(maxTools?: number) {
   const [form, setForm] = useState<ProjectForm>(EMPTY_FORM);
   const [video, setVideoState] = useState<UploadedVideo | null>(null);
   const [repo, setRepoState] = useState<LinkedRepo | null>(null);
@@ -158,28 +159,29 @@ export function useProjectForm() {
     [dropFill],
   );
 
-  // The AI draft of the five fields. `before` is what they hold now (Undo puts it back, if the draft
-  // marked them): they are locked while it writes, so it cannot change before the answer.
+  // The AI draft of its fields. Undo gets what they hold now (it puts that back, if the draft marked them):
+  // they are locked while it writes, so it cannot change before the answer. `github`: the fields the GitHub
+  // step set (Undo keeps their value from before it), `githubTools`: its tool suggestion, which follows the AI's.
   const draft = useCallback(
-    async (url: string) => {
+    async (url: string, github: Partial<ProjectForm>, githubTools: string[]) => {
       const controller = new AbortController();
       abortRef.current = controller;
-      const before = Object.fromEntries(AI_FIELDS.map((field) => [field, form[field]]));
-      setFilled((f) => f && { ...f, undo: { ...f.undo, ...before } });
+      setFilled((f) => f && { ...f, undo: undoWithDraft(f.undo, form, github) });
       setProblem(null);
       setWriting(true);
       // The answer, or nothing: sets what the draft wrote and says how many fields that was.
       const finish = (changes: Partial<ProjectForm>, cut: boolean, gaps: FormField[]) => {
         const ids = Object.keys(changes) as FormField[];
+        const taken = ids.filter((id) => id in github).length; // GitHub's fields the AI took over: counted once, as the AI's
         setForm((current) => ({ ...current, ...changes })); // not setField: the draft's own fields stay marked
         setMarks((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, "ai"])) }));
         // Nothing set at all: the fill is "nothing new", so Undo goes and Fill comes back.
-        setFilled((f) => f && { ...f, at: Date.now(), ai: ids.length, cut, gaps, undo: f.count + ids.length ? f.undo : null });
+        setFilled((f) => f && { ...f, at: Date.now(), count: f.count - taken, ai: ids.length, cut, gaps, undo: f.count - taken + ids.length ? f.undo : null });
       };
       try {
         const story = await api.repoStory(url, controller.signal);
         if (controller.signal.aborted) return;
-        finish(storyFields(story, form), story.readme_cut, storyGaps(story));
+        finish(storyFields(story, { ...form, ...github }, githubTools, maxTools), story.readme_cut, storyGaps(story));
       } catch (error) {
         if (controller.signal.aborted) return;
         const code = error instanceof ApiError ? error.code : "network_error";
@@ -193,7 +195,7 @@ export function useProjectForm() {
         }
       }
     },
-    [form],
+    [form, maxTools],
   );
 
   // The README's first usable picture goes into the demo if it is still empty when the answer comes.
@@ -232,7 +234,7 @@ export function useProjectForm() {
       setMarks(Object.fromEntries(ids.map((id) => [id, "github"]))); // Fill is offered only while no mark is left
       const undo = ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null;
       setFilled({ at: Date.now(), count: ids.length, ai: 0, cut: false, gaps: [], undo });
-      if (withAi) void draft(url);
+      if (withAi) void draft(url, changes, suggestions.tools);
       if (repo?.demoImages?.length && !videoRef.current && !uploadingRef.current) void copyPicture(repo.demoImages);
     },
     [form, draft, repo, copyPicture],
@@ -247,8 +249,10 @@ export function useProjectForm() {
 
   // "Try again": only the AI part, as after the Fill button.
   const retryDraft = useCallback(() => {
-    if (repo) void draft(repo.url);
-  }, [repo, draft]);
+    // The fields still marked "GitHub" are the earlier fill's: the draft builds on them.
+    const github = Object.fromEntries(Object.entries(marks).filter(([, by]) => by === "github").map(([field]) => [field, form[field as FormField]]));
+    if (repo) void draft(repo.url, github, repo.suggestions?.tools ?? []);
+  }, [repo, draft, marks, form]);
 
   const reset = useCallback(() => {
     submittingRef.current = false;

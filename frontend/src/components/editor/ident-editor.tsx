@@ -67,11 +67,12 @@ export function IdentEditor({ form, setField, catalog, errorFor, chip, busy }: S
       >
         <TextAreaField
           id="short_description"
-          rows={3}
+          rows={4}
           value={form.short_description}
           maxLength={limit.short_description}
           placeholder="What it is and who it is for"
           invalid={!!errorFor("short_description")}
+          busy={busy("short_description")}
           onChange={(v) => setField("short_description", v)}
         />
       </Field>
