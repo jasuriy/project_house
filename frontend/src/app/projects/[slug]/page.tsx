@@ -15,7 +15,7 @@ import {
   StoryCard,
   VideoFrame,
 } from "@/components/project/sections";
-import { marksOf } from "@/lib/api";
+import { marksOf, youtubeThumbnail } from "@/lib/api";
 import { fetchCatalog, fetchPublishedProject, getAccount, signedIn } from "@/lib/server-api";
 import { shareMetadata } from "@/lib/share-metadata";
 
@@ -25,7 +25,7 @@ import { shareMetadata } from "@/lib/share-metadata";
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const project = await fetchPublishedProject((await params).slug);
   if (!project) return {};
-  const poster = project.video?.poster_url ?? project.image_url;
+  const poster = project.youtube_id ? youtubeThumbnail(project.youtube_id) : (project.video?.poster_url ?? project.image_url);
   return shareMetadata(
     `${project.name} - Prostagram`,
     project.short_description ?? undefined,

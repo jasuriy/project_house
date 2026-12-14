@@ -60,6 +60,7 @@ class RepoSuggestions(BaseModel):
 class RepoPreview(RepoSnapshot):
     suggestions: RepoSuggestions
     demo_images: list[str]  # README pictures that may become the demo, best first (at most 5)
+    demo_youtube: str | None  # ID of a live YouTube video the README links through a picture
 
 
 class GitHubUserLink(BaseModel):

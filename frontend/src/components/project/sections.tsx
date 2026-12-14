@@ -154,7 +154,17 @@ export function VideoFrame({ project }: { project: Project }) {
       aria-label="Demo"
       className="relative aspect-video overflow-hidden rounded-[16px] border border-line bg-video-bg shadow-lift"
     >
-      {!project.video && project.image_url ? (
+      {project.youtube_id ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${project.youtube_id}`}
+          title={`Demo of ${project.name ?? "the project"}`}
+          loading="lazy"
+          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="h-full w-full border-0 bg-video-dark"
+        />
+      ) : !project.video && project.image_url ? (
         <div className="h-full w-full bg-video-dark">
           {/* A signed R2 link that changes on every request: a plain img, not the image optimizer. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

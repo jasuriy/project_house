@@ -62,6 +62,8 @@ class Project(Base):
     poster_key: Mapped[str | None] = mapped_column(Text)
     # The short, light copy the feed plays (app/previews.py); made after Render, so empty at first.
     preview_key: Mapped[str | None] = mapped_column(Text)
+    # A YouTube demo: the 11-character video ID, no files (docs/specs/2026-12-14-youtube-demo.md).
+    youtube_id: Mapped[str | None] = mapped_column(Text)
 
     # GitHub repository and the preview read from it once
     repo_url: Mapped[str | None] = mapped_column(Text)

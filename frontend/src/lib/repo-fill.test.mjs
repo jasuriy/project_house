@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's own test runner; Node strips the types from repo-fill.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AI_FIELDS, AI_TEXT_FIELDS, demoAfterPicture, demoAfterUndo, mergeTools, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill.ts";
+import { AI_FIELDS, AI_TEXT_FIELDS, demoAfterPicture, demoAfterUndo, mergeTools, readmeDemo, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill.ts";
 
 const suggestions = {
   name: "data-tool",
@@ -134,4 +134,34 @@ test("a new fill removes the earlier fill's picture (even after Remove), then co
   assert.equal(emptied, null);
   assert.equal(demoAfterPicture(emptied, next, false), next);
   assert.equal(demoAfterUndo(chosen, lastFillKey), chosen);
+});
+
+// A YouTube demo is a demo whose key is the video ID: it rides on the same functions as the copied picture.
+const youtube = { kind: "youtube", key: "CPLdltN7wgE" };
+
+test("a YouTube demo goes only into an empty demo", () => {
+  assert.equal(demoAfterPicture(null, youtube, false), youtube);
+  assert.equal(demoAfterPicture(chosen, youtube, false), chosen);
+  assert.equal(demoAfterPicture(picture, youtube, false), picture);
+});
+
+test("Undo removes the YouTube demo while it is still the fill's, and keeps a replacement", () => {
+  assert.equal(demoAfterUndo(youtube, youtube.key), null);
+  assert.equal(demoAfterUndo(chosen, youtube.key), chosen);
+});
+
+test("a new fill replaces the earlier fill's YouTube demo (even after Remove), then puts its own; the person's own file stays", () => {
+  const lastFillKey = youtube.key;
+  const emptied = demoAfterUndo(youtube, lastFillKey);
+  assert.equal(emptied, null);
+  assert.equal(demoAfterPicture(emptied, picture, false), picture);
+  assert.equal(demoAfterUndo(chosen, lastFillKey), chosen);
+});
+
+test("readmeDemo: the YouTube video wins over the pictures; pictures only without one; nothing when neither", () => {
+  assert.deepEqual(readmeDemo("CPLdltN7wgE", ["https://x/a.png"]), { youtube: "CPLdltN7wgE" });
+  assert.deepEqual(readmeDemo(null, ["https://x/a.png"]), { images: ["https://x/a.png"] });
+  assert.deepEqual(readmeDemo(undefined, ["https://x/a.png"]), { images: ["https://x/a.png"] });
+  assert.equal(readmeDemo(null, []), null);
+  assert.equal(readmeDemo(), null);
 });

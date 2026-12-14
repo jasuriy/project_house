@@ -85,6 +85,9 @@ export type RepoStory = {
 /** A README picture the server put in the temporary folder (POST /repos/demo-image); `url` is a signed link to show it. */
 export type DemoImage = { key: string; url: string; content_type: string; size: number; file_name: string };
 
+/** YouTube's still for a video ID (480x360 with black bars: show it with object-cover in a 16:9 frame). */
+export const youtubeThumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
 export type Video = {
   url: string;
   poster_url: string | null;
@@ -108,6 +111,7 @@ export type Project = ProjectForm & Marks & {
   published_at: string;
   video: Video | null;
   image_url: string | null; // the demo image (signed link) when the demo is not a video
+  youtube_id: string | null; // the demo when it is a YouTube video (video and image_url are null then)
   repo_url: string | null;
   repo: RepoSnapshot | null;
   owner: Owner;
@@ -125,7 +129,7 @@ export type ProjectCard = Marks & {
   status: string | null;
   languages: string[];
   tools: string[];
-  demo_type: "video" | "image"; // image: the card shows the picture itself
+  demo_type: "video" | "image" | "youtube"; // image, youtube: the card shows poster_url itself
   poster_url: string | null;
   preview_url: string | null; // the short, silent copy the card plays (D34); null until it is made
   published_at: string;
@@ -214,7 +218,8 @@ export type UploadTicket = { upload_url: string; key: string; headers: Record<st
 /** Everything sent on Render: the form plus the temporary file keys and the repository link. */
 export type NewProject = ProjectForm & {
   video: { key: string; file_name: string; duration_seconds: number | null } | null;
-  image: { key: string; file_name: string } | null; // the demo is a video or an image, never both
+  image: { key: string; file_name: string } | null;
+  youtube_id: string | null; // the demo is exactly one of video, image or youtube_id
   poster_key: string | null;
   repo_url: string | null;
 };
@@ -270,7 +275,7 @@ export const api = {
     request<UploadTicket>(`/uploads/${kind}/url`, { method: "POST", body: json(file) }),
   // `suggestions` is optional: a server that predates the Fill button does not send it.
   previewRepo: (url: string) =>
-    request<RepoSnapshot & { suggestions?: RepoSuggestions; demo_images?: string[] }>("/repos/preview", { method: "POST", body: json({ url }) }),
+    request<RepoSnapshot & { suggestions?: RepoSuggestions; demo_images?: string[]; demo_youtube?: string | null }>("/repos/preview", { method: "POST", body: json({ url }) }),
   // The first usable README picture, or null (204) when none is; the signal lets Undo stop the wait.
   demoImage: (urls: string[], signal: AbortSignal) =>
     request<DemoImage | null>("/repos/demo-image", { method: "POST", body: json({ urls }), signal }),

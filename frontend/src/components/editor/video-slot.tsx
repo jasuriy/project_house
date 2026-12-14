@@ -132,7 +132,20 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
       ) : video ? (
         <div className={`${frame} border border-line bg-video-dark`}>
           {/* The person's own file from memory (an object URL): nothing is downloaded. A GIF plays in the img. */}
-          {video.kind === "image" ? (
+          {video.kind === "youtube" ? (
+            <>
+              {/* YouTube's still is 4:3 with black bars above and below its 16:9 picture: that picture fills the slot's height (the slot is never narrower than 16:9), the bars fall outside the clip. */}
+              <div className="absolute inset-y-0 left-1/2 aspect-video -translate-x-1/2 overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={video.previewUrl} alt="Demo preview from YouTube" className="absolute left-0 top-1/2 w-full -translate-y-1/2" />
+              </div>
+              <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 inline-flex h-[56px] w-[56px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(0,0,0,.62)]">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+                  <path d="M8 5.5v13l11-6.5z" />
+                </svg>
+              </span>
+            </>
+          ) : video.kind === "image" ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={video.previewUrl} alt="Demo image preview" className="absolute inset-0 h-full w-full object-contain" />
           ) : (

@@ -15,6 +15,7 @@ from pydantic import (
 
 from app import catalog
 from app.github import RepoSnapshot
+from app.youtube import VIDEO_ID_PATTERN
 
 
 def _blank_to_none(value: object) -> object:
@@ -98,9 +99,10 @@ class ProjectCreate(BaseModel):
     started_on: date | None = None
     finished_on: date | None = None
     ongoing: bool = False
-    # One demo: a video or an image, never both (the service answers 422).
+    # One demo: a video, an image or a YouTube video, never two (the service answers 422).
     video: VideoUpload | None = None
     image: ImageUpload | None = None
+    youtube_id: str | None = Field(default=None, pattern=VIDEO_ID_PATTERN)
     poster_key: str | None = Field(default=None, max_length=300)
     # Required like the others (an empty box counts as missing); the DB column stays nullable for
     # projects made before the repository became required.
@@ -191,6 +193,7 @@ class ProjectOut(Marks):
     ongoing: bool
     video: VideoOut | None
     image_url: str | None  # the demo image (signed link); None when the demo is a video or empty
+    youtube_id: str | None  # the demo when it is a YouTube video
     repo_url: str | None
     repo: RepoSnapshot | None
     owner: Owner
@@ -210,7 +213,8 @@ class ProjectCard(Marks):
     status: str | None
     languages: list[str]
     tools: list[str]
-    demo_type: Literal["video", "image"]  # image: no video, the card shows the picture itself
+    # image: no video, the card shows the picture itself; youtube: poster_url is YouTube's thumbnail
+    demo_type: Literal["video", "image", "youtube"]
     poster_url: str | None
     preview_url: str | None
     published_at: datetime

@@ -43,8 +43,10 @@ from app.projects.schemas import (
 )
 from app.storage import Storage
 from app.uploads import FILE_EXTENSIONS, TEMP_KEYS, checked_upload, delete_quietly
+from app.youtube import is_embeddable, pick_youtube
 
 FINAL_FOLDERS = {"video": "videos", "poster": "posters"}
+YOUTUBE_THUMBNAIL = "https://i.ytimg.com/vi/{}/hqdefault.jpg"
 # A project just published has no likes yet.
 NEW_MARKS = Marks(like_count=0, liked_by_me=False, saved_by_me=False)
 MARK_TABLES = {"like": Like, "save": Save}
@@ -122,10 +124,15 @@ async def preview_repo_with_suggestions(github: GitHub, url: str) -> RepoPreview
     """The same preview plus the form values GitHub suggests for it (not stored)."""
     snapshot, facts = await _read_repo(github.fetch_preview, url)
     owner, repo = snapshot.full_name.split("/")
+    readme = facts.readme or ""
+    youtube_id = pick_youtube(readme)
+    if youtube_id and not await is_embeddable(youtube_id, github.transport):
+        youtube_id = None
     return RepoPreview(
         **snapshot.model_dump(),
         suggestions=repo_suggestions(facts),
-        demo_images=pick_demo_images(facts.readme or "", owner, repo),
+        demo_images=pick_demo_images(readme, owner, repo),
+        demo_youtube=youtube_id,
     )
 
 
@@ -169,7 +176,7 @@ def missing_fields(data: ProjectCreate) -> list[str]:
     missing += [f for f in REQUIRED_LISTS if not getattr(data, f)]
     if data.repo_url is None:
         missing.append("repo_url")
-    if data.video is None and data.image is None:
+    if data.video is None and data.image is None and data.youtube_id is None:
         missing.append("video")  # the key stays "video" while the demo is a video or an image
     return missing
 
@@ -195,19 +202,22 @@ async def create_project(
     if missing:
         raise AppError(422, "project_incomplete", f"Missing: {', '.join(missing)}")
     _check_dates(data)
-    if data.video and data.image:
-        raise AppError(422, "demo_conflict", "Give a video or an image as the demo, not both")
-    demo = data.video or data.image
-    assert demo is not None and data.repo_url is not None  # checked by missing_fields
+    if sum(d is not None for d in (data.video, data.image, data.youtube_id)) > 1:
+        raise AppError(422, "demo_conflict", "Give one demo: a video, an image or a YouTube video")
+    demo = data.video or data.image  # None for a YouTube demo: it has no file
+    assert data.repo_url is not None  # checked by missing_fields
     kind = "video" if data.video else "image"
 
-    if not TEMP_KEYS[kind].fullmatch(demo.key):
-        raise AppError(422, "upload_key_invalid", f"This {kind} was not uploaded through this page")
-    stored = await checked_upload(storage, kind, demo.key)
-    if stored is None:
-        raise AppError(
-            422, "upload_missing", f"The {kind} is missing or not allowed, upload it again"
-        )
+    if demo:
+        if not TEMP_KEYS[kind].fullmatch(demo.key):
+            raise AppError(
+                422, "upload_key_invalid", f"This {kind} was not uploaded through this page"
+            )
+        stored = await checked_upload(storage, kind, demo.key)
+        if stored is None:
+            raise AppError(
+                422, "upload_missing", f"The {kind} is missing or not allowed, upload it again"
+            )
     # The first frame is a nice-to-have: without a valid one the project is saved without it.
     # An image has none: it is its own poster.
     poster_ok = (
@@ -218,13 +228,15 @@ async def create_project(
     snapshot = await preview_repo(github, data.repo_url)
 
     project_id = uuid.uuid4()
-    folder = FINAL_FOLDERS["video" if data.video else "poster"]
-    demo_key = f"{folder}/{project_id}/{uuid.uuid4().hex}.{FILE_EXTENSIONS[stored.content_type]}"
     poster_key = f"posters/{project_id}/{uuid.uuid4().hex}.jpg" if poster_ok else None
     copies: list[str] = []
     try:
-        await storage.copy(demo.key, demo_key)
-        copies.append(demo_key)
+        if demo:
+            folder = FINAL_FOLDERS["video" if data.video else "poster"]
+            ext = FILE_EXTENSIONS[stored.content_type]
+            demo_key = f"{folder}/{project_id}/{uuid.uuid4().hex}.{ext}"
+            await storage.copy(demo.key, demo_key)
+            copies.append(demo_key)
         if poster_key:
             await storage.copy(data.poster_key, poster_key)
             copies.append(poster_key)
@@ -238,8 +250,10 @@ async def create_project(
                 "video_duration_seconds": data.video.duration_seconds,
                 "poster_key": poster_key,
             }
-        else:
+        elif demo:
             demo_columns = {"poster_key": demo_key}  # no video columns: spec section 2
+        else:
+            demo_columns = {}  # YouTube: youtube_id is already in `fields`
         files = {
             **demo_columns,
             "repo_url": snapshot.html_url,
@@ -254,7 +268,7 @@ async def create_project(
     # Only after the try: once the row is committed its files must never be deleted, even if
     # reading it back fails.
     # Only a poster that passed the check: its key is client input and may name someone's file.
-    temporary = [demo.key] + ([data.poster_key] if poster_ok else [])
+    temporary = ([demo.key] if demo else []) + ([data.poster_key] if poster_ok else [])
     await delete_quietly(storage, temporary)  # the lifecycle rule would remove them anyway
     # Read back fresh, with the owner and the server-set columns (created_at).
     query = with_owner().where(Project.id == project_id).execution_options(populate_existing=True)
@@ -350,6 +364,12 @@ async def list_published(
     return Feed(items=await _cards(session, storage, projects, viewer_id))
 
 
+def _poster_url(project: Project, storage: Storage) -> str | None:
+    if project.youtube_id:  # no file of ours: YouTube's thumbnail, built from the checked ID
+        return YOUTUBE_THUMBNAIL.format(project.youtube_id)
+    return storage.presign_get(project.poster_key) if project.poster_key else None
+
+
 async def _cards(
     session: AsyncSession,
     storage: Storage,
@@ -363,8 +383,8 @@ async def _cards(
         ProjectCard(
             **{f: getattr(p, f) for f in ProjectCard.model_fields if f not in computed},
             **marks[p.id].model_dump(),
-            demo_type="video" if p.video_key else "image",
-            poster_url=storage.presign_get(p.poster_key) if p.poster_key else None,
+            demo_type="video" if p.video_key else "youtube" if p.youtube_id else "image",
+            poster_url=_poster_url(p, storage),
             preview_url=storage.presign_get(p.preview_key) if p.preview_key else None,
             owner=owner_out(p.owner, storage),
         )

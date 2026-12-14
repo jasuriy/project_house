@@ -217,6 +217,62 @@ async def test_render_refuses_a_video_and_an_image_together(
     assert final_keys(storage) == []
 
 
+async def test_render_with_a_youtube_demo_stores_the_id_and_no_files(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    response = await client.post("/api/v1/projects", json={**REFLEX, "youtube_id": "qgG5Jhi_Els"})
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["youtube_id"] == "qgG5Jhi_Els"
+    assert body["video"] is None and body["image_url"] is None
+    assert final_keys(storage) == [] and storage.deleted == []
+    async with SessionFactory() as session:
+        project = (await session.scalars(select(Project))).one()
+    assert (project.youtube_id, project.video_key, project.poster_key) == (
+        "qgG5Jhi_Els",
+        None,
+        None,
+    )
+    page = (await client.get("/api/v1/projects/by-slug/reflex")).json()
+    assert page["youtube_id"] == "qgG5Jhi_Els"
+    # A feed card and a profile card both read the thumbnail from poster_url.
+    card = (await client.get("/api/v1/projects")).json()["items"][0]
+    assert card["demo_type"] == "youtube"
+    assert card["poster_url"] == "https://i.ytimg.com/vi/qgG5Jhi_Els/hqdefault.jpg"
+    assert card["preview_url"] is None
+    profile = (await client.get("/api/v1/users/ada")).json()
+    assert profile["projects"][0]["demo_type"] == "youtube"
+
+
+async def test_render_refuses_a_youtube_demo_with_a_video_or_an_image(
+    client: AsyncClient, storage: FakeStorage, reflex_repo: None
+) -> None:
+    with_video = {**await reflex_payload(client, storage), "youtube_id": "qgG5Jhi_Els"}
+    with_image = {**await image_payload(client, storage), "youtube_id": "qgG5Jhi_Els"}
+
+    for payload in (with_video, with_image):
+        response = await client.post("/api/v1/projects", json=payload)
+
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "demo_conflict"
+    assert await row_count() == 0
+    assert final_keys(storage) == []
+
+
+@pytest.mark.parametrize(
+    "youtube_id",
+    ["short", "qgG5Jhi_Elsx", "qgG5Jhi_Els\n", "qgG5Jhi Els", "https://youtu.be/x", ""],
+)
+async def test_render_refuses_a_bad_youtube_id(
+    client: AsyncClient, reflex_repo: None, youtube_id: str
+) -> None:
+    response = await client.post("/api/v1/projects", json={**REFLEX, "youtube_id": youtube_id})
+
+    assert response.status_code == 422
+    assert await row_count() == 0
+
+
 async def test_render_without_a_video_or_an_image_names_video_as_missing(
     client: AsyncClient,
 ) -> None:

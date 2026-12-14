@@ -155,9 +155,9 @@ export function RepoEditor({
     state.setRepoLinking(true);
     setError(null);
     try {
-      const { suggestions, demo_images: demoImages, ...snapshot } = await api.previewRepo(text);
+      const { suggestions, demo_images: demoImages, demo_youtube: demoYoutube, ...snapshot } = await api.previewRepo(text);
       if (snapshot.html_url === state.repo?.url) return cancel(); // the same repository: the fill stays
-      const next = { url: snapshot.html_url, snapshot, suggestions, demoImages };
+      const next = { url: snapshot.html_url, snapshot, suggestions, demoImages, demoYoutube };
       flushSync(() => {
         state.setRepo(next);
         state.setRepoText(null);

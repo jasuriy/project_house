@@ -64,6 +64,10 @@ export function undoWithDraft(undo: Partial<ProjectForm> | null, form: ProjectFo
   return { ...undo, ...Object.fromEntries(before) };
 }
 
+/** The demo a fill takes from the README: the YouTube video wins, so the pictures are not even requested. */
+export const readmeDemo = (youtube?: string | null, images?: string[]): { youtube: string } | { images: string[] } | null =>
+  youtube ? { youtube } : images?.length ? { images } : null;
+
 /** The demo once the README picture has arrived: it fills only an empty demo, and not after the fill was undone or replaced (`stale`). */
 export const demoAfterPicture = <T>(demo: T | null, picture: T, stale: boolean): T | null => (demo === null && !stale ? picture : demo);
 

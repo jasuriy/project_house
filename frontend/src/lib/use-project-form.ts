@@ -16,17 +16,18 @@
 // link to a different repository, after a fill keeps the form values but drops the Undo offer and all marks
 // (the values no longer belong to the linked repository). Change then Cancel, or linking the same
 // repository again, changes nothing: the fill stays.
-// The fill also copies a README picture into the demo, but only while the demo is empty; Undo removes
-// it only while it is still that picture, and Undo or Render stop a download still running. A new fill first
-// removes the picture an earlier fill copied (if the person has not replaced it); Remove alone leaves the demo.
+// The fill also puts a README demo into the demo slot, but only while it is empty: the YouTube video the
+// README links (no request, the preview carries it), else its first picture (copied). Undo removes it
+// only while it is still that demo, and Undo or Render stop a download still running. A new fill first
+// removes the demo an earlier fill put there (if the person has not replaced it); Remove alone leaves the demo.
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
-import { demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill";
+import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api, youtubeThumbnail } from "./api";
+import { demoAfterPicture, demoAfterUndo, type Marks, readmeDemo, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill";
 
-/** The demo: a video or an image (the name and the form field `video` stay from when it could only be a video). */
+/** The demo: a video, an image or a YouTube video (the name and the form field `video` stay from when it could only be a video). */
 export type UploadedVideo = {
-  kind: "video" | "image";
+  kind: "video" | "image" | "youtube"; // youtube: `key` is the video ID, `previewUrl` its thumbnail, nothing is uploaded
   key: string;
   posterKey: string | null;
   fileName: string;
@@ -36,7 +37,7 @@ export type UploadedVideo = {
   previewUrl: string;
   posterPreviewUrl: string | null;
 };
-export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions; demoImages?: string[] };
+export type LinkedRepo = { url: string; snapshot: RepoSnapshot; suggestions?: RepoSuggestions; demoImages?: string[]; demoYoutube?: string | null };
 /** What a fill did: how many fields it set, and what Undo needs (null when it set none). `at` tells two
  * fills apart, so a repeat of the same words is announced again. */
 export type Filled = {
@@ -199,6 +200,17 @@ export function useProjectForm(maxTools?: number) {
     [form, maxTools],
   );
 
+  // A demo the fill put in: Undo removes it while it is still this one (copiedKey), a new fill replaces it (pictureKeyRef).
+  const placeDemo = useCallback(
+    (demo: UploadedVideo) => {
+      setVideo(demo);
+      setCopiedKey(demo.key);
+      pictureKeyRef.current = demo.key;
+      setFilled((f) => f && { ...f, at: Date.now(), count: f.count + 1, undo: f.undo ?? {} });
+    },
+    [setVideo],
+  );
+
   // The README's first usable picture goes into the demo if it is still empty when the answer comes.
   // No answer (none usable, or an error): nothing is said and the demo stays empty.
   const copyPicture = useCallback(
@@ -214,23 +226,20 @@ export function useProjectForm(maxTools?: number) {
           duration: null, previewUrl: found.url, posterPreviewUrl: null,
         };
         if (demoAfterPicture(videoRef.current, picture, controller.signal.aborted || uploadingRef.current) !== picture) return;
-        setVideo(picture);
-        setCopiedKey(picture.key);
-        pictureKeyRef.current = picture.key;
-        setFilled((f) => f && { ...f, at: Date.now(), count: f.count + 1, undo: f.undo ?? {} });
+        placeDemo(picture);
       } catch {
         // stopped, or no picture could be fetched: the demo stays empty
       } finally {
         if (imageAbortRef.current === controller) imageAbortRef.current = null;
       }
     },
-    [setVideo],
+    [placeDemo],
   );
 
   // `next` is passed in, not read from `repo`: Link calls this in the same click that sets it, before `repo` is updated.
   // `withAi`: the server has the AI draft (and has not switched it off), so it follows the rule fill.
   const fill = useCallback(
-    ({ url, suggestions, demoImages }: LinkedRepo, withAi: boolean) => {
+    ({ url, suggestions, demoImages, demoYoutube }: LinkedRepo, withAi: boolean) => {
       if (!suggestions) return;
       const changes = repoFillFields(suggestions, form);
       const ids = Object.keys(changes) as FormField[];
@@ -242,9 +251,16 @@ export function useProjectForm(maxTools?: number) {
       // A picture an earlier fill copied goes first (a different repository's, or the same one's after Remove); the person's own file stays.
       const earlier = demoAfterUndo(videoRef.current, pictureKeyRef.current);
       if (earlier !== videoRef.current) setVideo(earlier);
-      if (demoImages?.length && !videoRef.current && !uploadingRef.current) void copyPicture(demoImages);
+      const readme = readmeDemo(demoYoutube, demoImages);
+      if (!readme || videoRef.current || uploadingRef.current) return;
+      if ("youtube" in readme) {
+        placeDemo({
+          kind: "youtube", key: readme.youtube, posterKey: null, fileName: "YouTube", size: 0,
+          duration: null, previewUrl: youtubeThumbnail(readme.youtube), posterPreviewUrl: null,
+        });
+      } else void copyPicture(readme.images);
     },
-    [form, draft, copyPicture, setVideo],
+    [form, draft, copyPicture, placeDemo, setVideo],
   );
 
   const undoFill = useCallback(() => {
@@ -288,6 +304,7 @@ export function useProjectForm(maxTools?: number) {
         ...form,
         video: video?.kind === "video" ? { key: video.key, file_name: video.fileName, duration_seconds: video.duration } : null,
         image: video?.kind === "image" ? { key: video.key, file_name: video.fileName } : null,
+        youtube_id: video?.kind === "youtube" ? video.key : null,
         poster_key: video?.posterKey ?? null,
         repo_url: repo?.url ?? null,
       });
