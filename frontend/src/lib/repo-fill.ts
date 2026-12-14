@@ -31,11 +31,6 @@ export function undoValues(undo: Partial<ProjectForm> | null, marks: Marks): Par
   return Object.fromEntries(Object.entries(undo ?? {}).filter(([field]) => field in marks));
 }
 
-/** The text fields the draft left empty (the README did not say), as opposed to ones skipped for holding the same value. Tools are never a gap: many READMEs name none. */
-export function storyGaps(story: RepoStory): (typeof AI_TEXT_FIELDS)[number][] {
-  return AI_TEXT_FIELDS.filter((key) => !story[key]?.trim());
-}
-
 /** AI names first, then GitHub's, once each whatever the case (the first spelling stays), at most `max`. */
 export function mergeTools(ai: string[], github: string[], max?: number): string[] {
   const seen = new Set<string>();

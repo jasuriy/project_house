@@ -22,7 +22,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
-import { demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, storyGaps, undoValues, undoWithDraft } from "./repo-fill";
+import { demoAfterPicture, demoAfterUndo, type Marks, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill";
 
 /** The demo: a video or an image (the name and the form field `video` stay from when it could only be a video). */
 export type UploadedVideo = {
@@ -43,8 +43,6 @@ export type Filled = {
   at: number;
   count: number; // fields set from GitHub (a field the AI then took over counts under `ai` only)
   ai: number; // fields the AI draft set
-  cut: boolean; // the AI read only the first part of a long README
-  gaps: FormField[]; // the fields the AI answered empty
   undo: Partial<ProjectForm> | null;
 };
 /** Why the AI draft did not arrive (`message` is the server's words); "ai_off" is not shown, it only switches the draft off. */
@@ -173,24 +171,24 @@ export function useProjectForm(maxTools?: number) {
       setProblem(null);
       setWriting(true);
       // The answer, or nothing: sets what the draft wrote and says how many fields that was.
-      const finish = (changes: Partial<ProjectForm>, cut: boolean, gaps: FormField[]) => {
+      const finish = (changes: Partial<ProjectForm>) => {
         const ids = Object.keys(changes) as FormField[];
         const taken = ids.filter((id) => id in github).length; // GitHub's fields the AI took over: counted once, as the AI's
         setForm((current) => ({ ...current, ...changes })); // not setField: the draft's own fields stay marked
         setMarks((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, "ai"])) }));
         // Nothing set at all: the fill is "nothing new", so Undo goes and Fill comes back.
-        setFilled((f) => f && { ...f, at: Date.now(), count: f.count - taken, ai: ids.length, cut, gaps, undo: f.count - taken + ids.length ? f.undo : null });
+        setFilled((f) => f && { ...f, at: Date.now(), count: f.count - taken, ai: ids.length, undo: f.count - taken + ids.length ? f.undo : null });
       };
       try {
         const story = await api.repoStory(url, controller.signal);
         if (controller.signal.aborted) return;
-        finish(storyFields(story, { ...form, ...github }, githubTools, maxTools), story.readme_cut, storyGaps(story));
+        finish(storyFields(story, { ...form, ...github }, githubTools, maxTools));
       } catch (error) {
         if (controller.signal.aborted) return;
         const code = error instanceof ApiError ? error.code : "network_error";
         if (code === "ai_off") setAiOff(true);
         else setProblem({ code, message: error instanceof ApiError && code !== "network_error" ? error.message : AI_FAILED });
-        finish({}, false, []);
+        finish({});
       } finally {
         if (abortRef.current === controller) {
           abortRef.current = null;
@@ -239,7 +237,7 @@ export function useProjectForm(maxTools?: number) {
       setForm((current) => ({ ...current, ...changes })); // not setField: the fill's own fields stay marked
       setMarks(Object.fromEntries(ids.map((id) => [id, "github"]))); // Fill is offered only while no mark is left
       const undo = ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null;
-      setFilled({ at: Date.now(), count: ids.length, ai: 0, cut: false, gaps: [], undo });
+      setFilled({ at: Date.now(), count: ids.length, ai: 0, undo });
       if (withAi) void draft(url, changes, suggestions.tools);
       // A picture an earlier fill copied goes first (a different repository's, or the same one's after Remove); the person's own file stays.
       const earlier = demoAfterUndo(videoRef.current, pictureKeyRef.current);

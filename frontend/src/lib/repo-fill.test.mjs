@@ -1,7 +1,7 @@
 // Run with `npm test` (Node's own test runner; Node strips the types from repo-fill.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AI_FIELDS, AI_TEXT_FIELDS, demoAfterPicture, demoAfterUndo, mergeTools, repoFillFields, storyFields, storyGaps, undoValues, undoWithDraft } from "./repo-fill.ts";
+import { AI_FIELDS, AI_TEXT_FIELDS, demoAfterPicture, demoAfterUndo, mergeTools, repoFillFields, storyFields, undoValues, undoWithDraft } from "./repo-fill.ts";
 
 const suggestions = {
   name: "data-tool",
@@ -61,9 +61,7 @@ test("storyFields: a value equal to the current one is not returned", () => {
   assert.deepEqual(storyFields(story, { ...form, project_type: "library", problem: "Slow reports" }), {});
 });
 
-test("storyGaps: names the text fields the AI left empty, not the ones skipped for being equal, and never the tools", () => {
-  assert.deepEqual(storyGaps(story), ["category", "how_it_works", "outcome", "short_description"]);
-  assert.deepEqual(storyGaps({ ...story, project_type: null, category: null, problem: null }), [...AI_TEXT_FIELDS]);
+test("tools are an AI field but not a text field", () => {
   assert.ok(!AI_TEXT_FIELDS.includes("tools") && AI_FIELDS.includes("tools"));
 });
 

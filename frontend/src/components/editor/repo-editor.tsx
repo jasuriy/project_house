@@ -7,8 +7,7 @@ import { RepoIdentity } from "@/components/page/parts";
 import { box, Field, FormSection } from "@/components/ui/form";
 import { AiDraftChip, GitHubChip } from "@/components/ui/fill-chips";
 import { GitHubIcon } from "@/components/ui/icons";
-import { ApiError, type FormField, api } from "@/lib/api";
-import { AI_TEXT_FIELDS } from "@/lib/repo-fill";
+import { ApiError, api } from "@/lib/api";
 import { type DraftProblem, type Filled, linkedRepoText, type ProjectFormState } from "@/lib/use-project-form";
 
 const button =
@@ -30,11 +29,6 @@ const small =
   "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-field-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-halo disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card";
 
 const plural = (n: number) => `${n} ${n === 1 ? "field" : "fields"}`;
-/** Said only when the AI drafted nothing at all. A few empty fields get no line: they show as empty
- * themselves, and the extra line made the card grow when the answer came (Bek, 2026-12-14). */
-function gapsLine(gaps: FormField[]) {
-  return gaps.length === AI_TEXT_FIELDS.length ? "The README did not say enough for the AI to draft anything." : null;
-}
 
 /** What the status box says (the live region): the AI writing, what was filled, or that nothing was. */
 function FillNote({ filled, writing, problem }: { filled: Filled; writing: boolean; problem: DraftProblem | null }) {
@@ -74,7 +68,6 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
     : problem
       ? null
       : NOTHING_TO_FILL;
-  const gaps = gapsLine(filled.gaps);
   return (
     <>
       {headline && (
@@ -92,10 +85,8 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
             </span>
             {filled.ai} written from the README
           </span>
-          {filled.cut && <span className={line}>The AI read the first part of a long README.</span>}
         </>
       )}
-      {gaps && <span className={line}>{gaps}</span>}
       {problem?.code === "ai_daily_limit" && <span className={line}>{problem.message}</span>}
     </>
   );

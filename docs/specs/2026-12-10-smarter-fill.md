@@ -48,9 +48,10 @@ Bek's live test on `aristocratos/btop` (after migration 0013 made the AI draft w
    rows as a normal answer (headline, "N copied from the repository", AI row), so its height holds.
    Both headlines fit one line ("Reading the README...", "Filled N fields."; the old "Check them before
    you render." caption is gone). Measured 2026-12-14, fake answers: 294 -> 294 px at 1280, 295 -> 295 px at 390.
-   The "did not say enough for <fields>" line is gone (Bek, 2026-12-14, it grew the card by 26 px at 1280
-   and 46 px at 390); empty fields show as empty. Still said: "did not say enough for the AI to draft
-   anything" (nothing drafted). Exceptions: an error box, and "The AI read the first part of a long README." The field button is 88 px; while checking it shows a spinner
+   The "did not say enough" lines are gone (Bek, 2026-12-14, it grew the card by 26 px at 1280
+   and 46 px at 390); empty fields stay empty and the person types them. "The AI read the first part of a
+   long README." is gone too (README over 60,000 characters). Kept: "This repository had nothing new to
+   copy into the form." (nothing at all came). Only an error box changes the height. The field button is 88 px; while checking it shows a spinner
    ("Checking" for screen readers), so the input keeps its width (276 px at 1280, 212 px at 390).
    DEFERRED: Edit profile still says "Check them before you save."; the fill uses the form as it was when
    Fill was clicked, so an edit made during the 1 s link check can be undone to its older value.
