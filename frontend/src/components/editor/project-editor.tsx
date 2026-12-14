@@ -78,7 +78,7 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
   const repoWaiting = repoPending(state);
   // While the link is being checked the card shows "Checking", so no message then. A typed but
   // unchecked link also counts as missing; its own message wins over "Missing".
-  const repoError = showErrors && repoWaiting && !state.repoLinking ? "Press Link to check it." : null;
+  const repoError = showErrors && repoWaiting && !state.repoLinking ? "Press Fill to check it." : null;
   const repoMissing = showErrors && missing.has("repo_url") && !repoWaiting;
   const datesWrong = dateError(state.form);
   const busy = (field: FormField) => state.writing && (AI_FIELDS as readonly string[]).includes(field);

@@ -128,3 +128,12 @@ test("demoAfterUndo: removes the copied picture, keeps a replaced demo and an em
   assert.equal(demoAfterUndo(null, picture.key), null);
   assert.equal(demoAfterUndo(chosen, null), chosen);
 });
+
+test("a new fill removes the earlier fill's picture (even after Remove), then copies its own; the person's own file stays", () => {
+  const next = { key: "uploads/c/image.png" };
+  const lastFillKey = picture.key; // what use-project-form keeps in a ref, so Remove (which clears copiedKey) does not forget it
+  const emptied = demoAfterUndo(picture, lastFillKey);
+  assert.equal(emptied, null);
+  assert.equal(demoAfterPicture(emptied, next, false), next);
+  assert.equal(demoAfterUndo(chosen, lastFillKey), chosen);
+});

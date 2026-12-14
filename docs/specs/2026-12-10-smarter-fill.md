@@ -1,4 +1,4 @@
-# Smarter Fill: description, tools, two new types, one-click Link
+# Smarter Fill: description, tools, two new types, one-click Fill
 
 Date: 2026-12-10. Status: PLAN, Bek's decisions taken, nothing built.
 
@@ -10,7 +10,7 @@ Bek's live test on `aristocratos/btop` (after migration 0013 made the AI draft w
 - Frameworks & tools stayed empty: btop has no GitHub topics, and only topics feed it today.
 - Type stayed empty: no catalog type fits a terminal program (Web app, Website, AI model, Library,
   API, Mobile app), so the AI correctly answered null.
-- Link and then Fill are two clicks for the common case.
+- Link and then Fill are two clicks for the common case (now one: the button is "Fill", decision 4).
 
 ## 2. Decisions (Bek, 2026-12-10)
 
@@ -34,10 +34,26 @@ Bek's live test on `aristocratos/btop` (after migration 0013 made the AI draft w
    - One rule when both have names: AI first, then topics and code, no duplicates, at most 5; chip
      "AI draft" when the AI gave any of them, else "GitHub".
 3. **Two new project types:** `cli_tool` "CLI tool" and `desktop_app` "Desktop app".
-4. **Link and Fill, variant B.** Link on a blank form starts the fill by itself. The Fill button
-   shows only when the form already holds something (after Change to another repository, or on a
-   project being edited), so a Change never overwrites the form or spends an AI draft by itself
-   (decision 2b of 2026-12-07 kept). Undo the fill stays.
+4. **One button, "Fill" (Bek, 2026-12-14; replaces variant B).** The link field's button is "Fill":
+   it checks the link, links the repository and runs the fill in one click, also after Change (the
+   old Save). With no suggestions from the server it only links. The Fill button after Undo (same
+   name, was "Fill from this repo") fills again. Linking the same repository again still cancels and
+   keeps the fill. The fill therefore also overwrites a form that already holds something.
+5. **A new fill replaces the earlier fill's picture (Bek, 2026-12-14).** When a fill starts and the
+   demo is still a picture an earlier fill copied (not replaced or removed by the person), that picture
+   goes first, then the new repository's picture is copied if it has one (else the demo stays empty).
+   A file the person uploaded is never removed. Remove alone does not touch the demo. The form keeps
+   the last copied picture's key in a ref (it outlives Remove).
+6. **The card does not jump when the AI answers.** While the AI writes, the status box shows the same
+   rows as a normal answer (headline, "N copied from the repository", AI row), so its height holds.
+   Both headlines fit one line ("Reading the README...", "Filled N fields."; the old "Check them before
+   you render." caption is gone). Measured 2026-12-14, fake answers: 294 -> 294 px at 1280, 295 -> 295 px at 390.
+   The "did not say enough for <fields>" line is gone (Bek, 2026-12-14, it grew the card by 26 px at 1280
+   and 46 px at 390); empty fields show as empty. Still said: "did not say enough for the AI to draft
+   anything" (nothing drafted). Exceptions: an error box, and "The AI read the first part of a long README." The field button is 88 px; while checking it shows a spinner
+   ("Checking" for screen readers), so the input keeps its width (276 px at 1280, 212 px at 390).
+   DEFERRED: Edit profile still says "Check them before you save."; the fill uses the form as it was when
+   Fill was clicked, so an edit made during the 1 s link check can be undone to its older value.
 
 Unchanged: Status (only "Archived" from GitHub) and Finished (never filled).
 
@@ -82,13 +98,14 @@ with btop and gitui still `cli_tool`.
 | `backend/app/manifests.py` (new) | reads those files (size cap, time budget, `raw.githubusercontent.com` only), parses them, maps package names to catalog names |
 | `backend/app/autofill.py` | GitHub tool suggestions = topics plus code, at most 5 |
 | `frontend/src/lib/repo-fill.ts` | the AI step also fills `short_description` and `tools` (tools only when the AI found some) |
-| `frontend/src/lib/use-project-form.ts` | Link on a blank form calls the fill |
+| `frontend/src/lib/use-project-form.ts` | `fill` takes the linked repository as an argument; a new fill removes the earlier fill's picture |
+| `frontend/src/components/editor/repo-editor.tsx` | the field button is "Fill" (link + fill), fixed width; the writing box has the rows of a normal answer |
 | `frontend/src/components/editor/ident-editor.tsx` | icons for the two types (lucide `Terminal`, `AppWindow`) |
 | tests | pytest: prompt schema, manifest parsing and mapping, description cut; `repo-fill.test.mjs`: tools from the AI vs from GitHub |
 
 ## 6. Costs and risks
 
-- **Every first Link now spends one of the 20 daily AI drafts**, because Link starts the fill. Before,
+- **Every first Fill now spends one of the 20 daily AI drafts**, because linking starts the fill. Before,
   Link alone cost nothing.
 - GitHub API calls per Link: unchanged. The dependency files come from their `download_url` on
   `raw.githubusercontent.com`; its answers carry no `X-RateLimit` headers (checked with `curl -sI`
@@ -103,7 +120,7 @@ with btop and gitui still `cli_tool`.
 1. Two new types.
 2. AI description and tools (before it ships: old vs new output on about 8 real repos, shown to Bek).
 3. Dependency-file reading.
-4. Link fills a blank form.
+4. Fill button links and fills.
 
 ## 8. Deferred
 

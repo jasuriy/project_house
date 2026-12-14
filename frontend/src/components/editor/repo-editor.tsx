@@ -19,8 +19,10 @@ const primary =
   "inline-flex h-[44px] shrink-0 items-center justify-center rounded-[10px] bg-primary px-[16px] text-body font-semibold text-white outline-none transition-colors " +
   "hover:bg-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 
-// Link while nothing is linked yet: the card's main action.
+// Fill while nothing is linked yet: the card's main action.
 const linkPrimary = `${primary} disabled:cursor-default disabled:opacity-60 disabled:hover:bg-primary`;
+// One width for "Fill" and the checking spinner (same colours), so the input neither moves nor narrows on phones.
+const fieldWidth = "w-[88px]";
 
 const NOTHING_TO_FILL = "This repository had nothing new to copy into the form.";
 
@@ -28,28 +30,37 @@ const small =
   "tap relative inline-flex h-[28px] items-center rounded-[8px] border border-field-line bg-card px-[12px] text-[13px] font-semibold text-ink outline-none transition-colors hover:bg-page focus-visible:shadow-halo disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card";
 
 const plural = (n: number) => `${n} ${n === 1 ? "field" : "fields"}`;
-const GAP_NAMES = { project_type: "type", category: "category", problem: "the problem", how_it_works: "how it works", outcome: "the result", short_description: "a short description" };
-
-/** One plain line for the fields the AI left empty, or null when it wrote them all. */
+/** Said only when the AI drafted nothing at all. A few empty fields get no line: they show as empty
+ * themselves, and the extra line made the card grow when the answer came (Bek, 2026-12-14). */
 function gapsLine(gaps: FormField[]) {
-  if (gaps.length === 0) return null;
-  if (gaps.length === AI_TEXT_FIELDS.length) return "The README did not say enough for the AI to draft anything.";
-  const names = gaps.map((g) => GAP_NAMES[g as keyof typeof GAP_NAMES]);
-  return `The README did not say enough for ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.`;
+  return gaps.length === AI_TEXT_FIELDS.length ? "The README did not say enough for the AI to draft anything." : null;
 }
 
 /** What the status box says (the live region): the AI writing, what was filled, or that nothing was. */
 function FillNote({ filled, writing, problem }: { filled: Filled; writing: boolean; problem: DraftProblem | null }) {
   const line = "flex items-center gap-[8px] text-cap font-normal text-ink-2";
+  const copied = filled.count > 0 && (
+    <span className={line}>
+      <span aria-hidden="true">
+        <GitHubChip />
+      </span>
+      {filled.count} copied from the repository
+    </span>
+  );
   if (writing) {
+    // The rows a normal answer has (headline, copied, written), so the card keeps its height when the answer arrives.
     return (
       <>
         <span className="flex gap-[8px] font-semibold">
           <LoaderCircle size={18} strokeWidth={2.5} aria-hidden="true" className="mt-[3px] shrink-0 animate-spin motion-reduce:animate-none" />
-          The AI is writing from the README...
+          Reading the README...
         </span>
+        {copied}
         <span className={line}>
-          {filled.count > 0 && `${plural(filled.count)} ${filled.count === 1 ? "is" : "are"} already copied from GitHub. `}The rest follows in a few seconds.
+          <span aria-hidden="true">
+            <AiDraftChip />
+          </span>
+          The rest follows in a few seconds.
         </span>
       </>
     );
@@ -58,8 +69,8 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
   // Nothing was filled and the AI has a problem to report: that problem explains it, not "nothing new".
   const headline = filled.undo
     ? filled.ai
-      ? `Filled ${plural(total)}. Check them before you render.`
-      : `Filled ${plural(filled.count)} from GitHub. Check them before you render.`
+      ? `Filled ${plural(total)}.` // one line, like the writing headline, so the card keeps its height
+      : `Filled ${plural(filled.count)} from GitHub.`
     : problem
       ? null
       : NOTHING_TO_FILL;
@@ -74,14 +85,7 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
       )}
       {filled.ai > 0 && (
         <>
-          {filled.count > 0 && (
-            <span className={line}>
-              <span aria-hidden="true">
-                <GitHubChip />
-              </span>
-              {filled.count} copied from the repository
-            </span>
-          )}
+          {copied}
           <span className={line}>
             <span aria-hidden="true">
               <AiDraftChip />
@@ -98,12 +102,12 @@ function FillNote({ filled, writing, problem }: { filled: Filled; writing: boole
 }
 
 /**
- * The repository section (required). A link field: Link asks the server to read GitHub (nothing is
- * saved before Render), then the field becomes one row (name, Public) with Change and Remove; the
- * file and README preview is left to the project page. The typed text lives in the form state, so
- * Render can refuse a link that was typed but never checked.
- * Fill: when the server sent suggestions, one button copies what GitHub knows into the form (the form
- * state owns the fill, its marks and Undo); this card shows the button and the result. The card has the
+ * The repository section (required). A link field: Fill asks the server to read GitHub (nothing is
+ * saved before Render), links the repository and, when the server sent suggestions, fills the form in
+ * the same click (the form state owns the fill, its marks and Undo). The field then becomes one row
+ * (name, Public) with Change and Remove; the file and README preview is left to the project page.
+ * The typed text lives in the form state, so Render can refuse a link that was typed but never checked.
+ * This card shows the result and, after Undo, a Fill button to fill again. The card has the
  * emphasis border: it is where the page starts. With `aiDrafts` the fill goes on to the AI's draft of
  * the type, category and story (locked meanwhile): the card shows the wait, a failure with Try again,
  * and Change and Remove are off until it ends.
@@ -142,10 +146,13 @@ export function RepoEditor({
   function change(text: string) {
     setError(null);
     // Without a linked repository an emptied box is simply no link; while changing a linked one,
-    // emptying the box does nothing until Save (Cancel must keep the old link).
+    // emptying the box does nothing until Fill (Cancel must keep the old link).
     if (text.trim() === "" && !editing) state.setRepoText(null);
     else state.setRepoText(text);
   }
+
+  // Undo is there once the fill set something; else the Fill button (no AI, nothing new) takes the focus the field button left.
+  const focusFillResult = () => (document.getElementById("repo-undo") ?? document.getElementById("repo-fill"))?.focus();
 
   async function link() {
     const text = (typed ?? "").trim();
@@ -159,12 +166,14 @@ export function RepoEditor({
     try {
       const { suggestions, demo_images: demoImages, ...snapshot } = await api.previewRepo(text);
       if (snapshot.html_url === state.repo?.url) return cancel(); // the same repository: the fill stays
+      const next = { url: snapshot.html_url, snapshot, suggestions, demoImages };
       flushSync(() => {
-        state.setRepo({ url: snapshot.html_url, snapshot, suggestions, demoImages });
+        state.setRepo(next);
         state.setRepoText(null);
         setEditing(false);
+        state.fill(next, aiDrafts && !state.aiOff); // linked and filled in one click; without suggestions it only links
       });
-      document.getElementById("repo-fill")?.focus(); // the Link button is gone
+      focusFillResult();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not link the repository");
     } finally {
@@ -189,10 +198,10 @@ export function RepoEditor({
   const filled = state.filled;
   const problem = state.problem;
   const fill = () => {
-    if (!state.repo || !suggestions) return;
-    const { url } = state.repo;
-    flushSync(() => state.fill(url, suggestions, aiDrafts && !state.aiOff));
-    document.getElementById("repo-undo")?.focus(); // no Undo when the fill set nothing: Fill stays and keeps focus (no AI)
+    const linked = state.repo;
+    if (!linked) return;
+    flushSync(() => state.fill(linked, aiDrafts && !state.aiOff));
+    focusFillResult();
   };
   const retry = () => {
     flushSync(() => state.retryDraft());
@@ -274,17 +283,18 @@ export function RepoEditor({
               />
             </span>
             {linking ? (
-              <button type="button" disabled className={button}>
-                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
-                Checking
+              <button type="button" disabled className={`${repo ? button : linkPrimary} ${fieldWidth}`}>
+                <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <span className="sr-only">Checking</span>
               </button>
             ) : (
-              <button type="button" disabled={(typed ?? value).trim() === ""} onClick={() => void link()} className={repo ? button : linkPrimary}>
-                {editing ? "Save" : "Link"}
+              <button type="button" disabled={(typed ?? value).trim() === ""} onClick={() => void link()} className={`${repo ? button : linkPrimary} ${fieldWidth}`}>
+                Fill
               </button>
             )}
-            {editing && !linking && (
-              <button type="button" onClick={cancel} className={`${button} border-transparent`}>
+            {editing && (
+              // Hidden, not removed, while checking: the input keeps its width.
+              <button type="button" onClick={cancel} className={`${button} border-transparent ${linking ? "invisible" : ""}`}>
                 Cancel
               </button>
             )}
@@ -297,7 +307,7 @@ export function RepoEditor({
             {suggestions && !filled?.undo && !problem && (
               // No caption under the button: the button says what it does (Bek, 2026-12-09).
               <button type="button" id="repo-fill" onClick={fill} className={`${primary} self-start`}>
-                Fill from this repo
+                Fill
               </button>
             )}
             {/* The live region stays in the page, empty, so the text put in it is announced; a new key for

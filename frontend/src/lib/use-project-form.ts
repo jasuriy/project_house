@@ -8,15 +8,17 @@
 //   the old form on return, so the state is reset when the page is hidden.
 // The temporary files of an abandoned form are removed by the bucket's lifecycle rule.
 //
-// Fill from the repository: the fill writes the values GitHub knows into the form and marks each box
+// Fill from the repository: the Fill button checks the link, links the repository and fills in one click
+// (the Fill button after Undo fills again). The fill writes the values GitHub knows into the form and marks each box
 // "GitHub" until the person edits it; Undo puts back only the boxes still marked. When the server has
-// the AI draft, the fill then asks it for type, category and story: those five fields are locked while
-// it writes, and get an "AI draft" mark when it answers. Undo while it writes stops the request. Remove, or a link to
-// a different repository, after a fill keeps the form values but drops the Undo offer and all marks
+// the AI draft, the fill then asks it for type, category, story, short description and tools: those fields are locked
+// while it writes, and get an "AI draft" mark when it answers. Undo while it writes stops the request. Remove, or a
+// link to a different repository, after a fill keeps the form values but drops the Undo offer and all marks
 // (the values no longer belong to the linked repository). Change then Cancel, or linking the same
 // repository again, changes nothing: the fill stays.
 // The fill also copies a README picture into the demo, but only while the demo is empty; Undo removes
-// it only while it is still that picture, and Undo or Render stop a download still running.
+// it only while it is still that picture, and Undo or Render stop a download still running. A new fill first
+// removes the picture an earlier fill copied (if the person has not replaced it); Remove alone leaves the demo.
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, type Catalog, EMPTY_FORM, type FormField, type Project, type ProjectForm, type RepoSnapshot, type RepoSuggestions, api } from "./api";
@@ -110,6 +112,7 @@ export function useProjectForm(maxTools?: number) {
   const abortRef = useRef<AbortController | null>(null);
   const imageAbortRef = useRef<AbortController | null>(null); // the README picture being copied
   const [copiedKey, setCopiedKey] = useState<string | null>(null); // the demo's key while it is the copied picture
+  const pictureKeyRef = useRef<string | null>(null); // the last picture a fill put in the demo; unlike copiedKey, it outlives Remove (dropFill)
   // What is typed in the repository box; null shows the linked repository instead.
   const [repoText, setRepoText] = useState<string | null>(null);
   const [repoLinking, setRepoLinking] = useState(false);
@@ -215,6 +218,7 @@ export function useProjectForm(maxTools?: number) {
         if (demoAfterPicture(videoRef.current, picture, controller.signal.aborted || uploadingRef.current) !== picture) return;
         setVideo(picture);
         setCopiedKey(picture.key);
+        pictureKeyRef.current = picture.key;
         setFilled((f) => f && { ...f, at: Date.now(), count: f.count + 1, undo: f.undo ?? {} });
       } catch {
         // stopped, or no picture could be fetched: the demo stays empty
@@ -225,9 +229,11 @@ export function useProjectForm(maxTools?: number) {
     [setVideo],
   );
 
+  // `next` is passed in, not read from `repo`: Link calls this in the same click that sets it, before `repo` is updated.
   // `withAi`: the server has the AI draft (and has not switched it off), so it follows the rule fill.
   const fill = useCallback(
-    (url: string, suggestions: RepoSuggestions, withAi: boolean) => {
+    ({ url, suggestions, demoImages }: LinkedRepo, withAi: boolean) => {
+      if (!suggestions) return;
       const changes = repoFillFields(suggestions, form);
       const ids = Object.keys(changes) as FormField[];
       setForm((current) => ({ ...current, ...changes })); // not setField: the fill's own fields stay marked
@@ -235,9 +241,12 @@ export function useProjectForm(maxTools?: number) {
       const undo = ids.length ? Object.fromEntries(ids.map((id) => [id, form[id]])) : null;
       setFilled({ at: Date.now(), count: ids.length, ai: 0, cut: false, gaps: [], undo });
       if (withAi) void draft(url, changes, suggestions.tools);
-      if (repo?.demoImages?.length && !videoRef.current && !uploadingRef.current) void copyPicture(repo.demoImages);
+      // A picture an earlier fill copied goes first (a different repository's, or the same one's after Remove); the person's own file stays.
+      const earlier = demoAfterUndo(videoRef.current, pictureKeyRef.current);
+      if (earlier !== videoRef.current) setVideo(earlier);
+      if (demoImages?.length && !videoRef.current && !uploadingRef.current) void copyPicture(demoImages);
     },
-    [form, draft, repo, copyPicture],
+    [form, draft, copyPicture, setVideo],
   );
 
   const undoFill = useCallback(() => {
