@@ -107,6 +107,27 @@ def test_pick_youtube_first_youtube_picture_link_wins_and_other_links_are_skippe
     assert pick_youtube(readme) == "AAAAAAAAAAA"
 
 
+FAST_ALPR = (
+    "[![ALPR Demo Animation](https://raw.githubusercontent.com/ankandrew/fast-alpr/f672fbb/"
+    "assets/alpr.gif)](https://youtu.be/-TPJot7-HTs?t=652)"
+)
+
+
+@pytest.mark.parametrize(
+    ("readme", "expected"),
+    [
+        (FAST_ALPR, None),
+        (f"{FAST_ALPR}\n[![b](x.png)](https://youtu.be/{ID})", ID),
+        (f'<a href="https://youtu.be/{ID}"><img src="x.GIF?raw=true"></a>', None),
+        (f'<a href="https://youtu.be/{ID}"><img src="x.gif.png"></a>', ID),
+        (f"[<img src='x.gif#top'>](https://youtu.be/{ID})", None),
+        (f"[![a](<x.gif>)](https://youtu.be/{ID})", None),
+    ],
+)
+def test_pick_youtube_skips_a_link_around_a_gif(readme: str, expected: str | None) -> None:
+    assert pick_youtube(readme) == expected
+
+
 def test_a_picture_after_a_closed_link_is_not_that_links_picture() -> None:
     # The <img> sits outside the </a>: the link wraps text only.
     readme = f'<a href="https://youtu.be/{ID}">watch</a> <img src="x.png">'

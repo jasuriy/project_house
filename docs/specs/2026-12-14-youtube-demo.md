@@ -10,6 +10,8 @@ Bek, 2026-12-14:
 - Try a YouTube video as a project demo. If we do not like it, remove it.
 - Q1 = a: Fill takes only a picture wrapped in a YouTube link.
 - Q2 = a: when the README has both a GitHub picture and a YouTube demo, Fill takes YouTube.
+- Exception (Bek, 2026-12-15): a YouTube link wrapped around a GIF is skipped; the GIF is the demo.
+  Case: ankandrew/fast-alpr wraps its own demo GIF in a link to an unrelated driving video.
 
 ## 2. What the measurement says
 

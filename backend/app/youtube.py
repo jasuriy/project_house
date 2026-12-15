@@ -17,10 +17,15 @@ OEMBED_SECONDS = 3
 
 # A YouTube link wrapped around a picture: [![alt](src)](url), [<img ..>](url) or
 # <a href="url"> .. <img ..> .. </a> (which may span lines). A plain text link is no demo.
+# Groups: 1 picture, 2 url (markdown form); 3 url, 4 picture (<a> form).
 PICTURE_LINK = re.compile(
-    r"""\[\s*(?:!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>)\s*\]\(\s*<?([^)\s>]+)
-    |<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>(?:(?!</a>).)*?<img\b""",
+    r"""\[\s*(!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>)\s*\]\(\s*<?([^)\s>]+)
+    |<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>(?:(?!</a>).)*?(<img\b[^>]*>)""",
     re.IGNORECASE | re.DOTALL | re.VERBOSE,
+)
+# A picture whose address path (before any ?query or #fragment) ends in .gif.
+GIF_PICTURE = re.compile(
+    r"""(?:\]\(|\bsrc\s*=)\s*["'<]?[^"'<>)\s?#]*\.gif(?=[?#"'<>)\s]|$)""", re.IGNORECASE
 )
 
 
@@ -45,9 +50,11 @@ def video_id(url: str) -> str | None:
 
 
 def pick_youtube(readme: str) -> str | None:
-    """The ID of the first YouTube link in the README that is wrapped around a picture."""
+    """The ID of the first YouTube link around a picture; a GIF picture is the demo, so skipped."""
     for match in PICTURE_LINK.finditer(readme):
-        if found := video_id((match.group(1) or match.group(2)).replace("&amp;", "&")):
+        if GIF_PICTURE.search(match[1] or match[4]):
+            continue
+        if found := video_id((match[2] or match[3]).replace("&amp;", "&")):
             return found
     return None
 
