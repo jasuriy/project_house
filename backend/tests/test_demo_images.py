@@ -78,6 +78,12 @@ def test_a_hero_file_name_is_skipped() -> None:
     ]
 
 
+def test_a_release_asset_picture_is_picked() -> None:
+    url = "https://github.com/o/r/releases/download/v1/demo.gif"
+
+    assert pick_demo_images(f"![Intro]({url})", "o", "r") == [url]
+
+
 def test_a_readme_without_a_usable_picture_gives_none() -> None:
     readme = "![b](https://img.shields.io/x.png) ![s](docs/diagram.svg) just text"
 
@@ -90,6 +96,8 @@ def test_a_readme_without_a_usable_picture_gives_none() -> None:
         ("https://raw.githubusercontent.com/o/r/HEAD/a.png", False, True),
         ("https://github.com/o/r/raw/main/a.png", False, True),
         ("https://github.com/user-attachments/assets/1", False, True),
+        ("https://github.com/o/r/releases/download/v1/a.gif", False, True),  # a release asset
+        ("https://github.com/o/r/releases", False, False),  # the releases page, not a file
         ("https://github.com/o/r/issues/1", False, False),  # a page of the site, not a file
         ("http://raw.githubusercontent.com/o/r/HEAD/a.png", False, False),  # https only
         ("https://raw.githubusercontent.com:8443/a.png", False, False),
@@ -98,6 +106,8 @@ def test_a_readme_without_a_usable_picture_gives_none() -> None:
         ("https://evil.com/a.png", False, False),
         ("https://objects.githubusercontent.com/x", False, False),  # only after a redirect
         ("https://objects.githubusercontent.com/x", True, True),
+        ("https://release-assets.githubusercontent.com/x", False, False),  # only after a redirect
+        ("https://release-assets.githubusercontent.com/x", True, True),
         ("https://github-production-user-asset-6210df.s3.amazonaws.com/1/2", True, True),
         ("https://other-bucket.s3.amazonaws.com/1", True, False),
     ],

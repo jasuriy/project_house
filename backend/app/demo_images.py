@@ -42,9 +42,12 @@ START_HOSTS = {
     "user-images.githubusercontent.com",
     "private-user-images.githubusercontent.com",
 }
-REDIRECT_HOSTS = START_HOSTS | {"objects.githubusercontent.com"}
+REDIRECT_HOSTS = START_HOSTS | {
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+}
 ASSET_BUCKET = re.compile(r"github-production-user-asset-[a-z0-9]+\.s3\.amazonaws\.com")
-GITHUB_FILE_PATH = re.compile(r"^/[^/]+/[^/]+/(raw|blob)/|^/user-attachments/")
+GITHUB_FILE_PATH = re.compile(r"^/[^/]+/[^/]+/(raw|blob|releases/download)/|^/user-attachments/")
 BLOB_LINK = re.compile(r"^https://github\.com/([^/]+/[^/]+)/blob/([^?#]+)")
 
 TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/gif": "GIF", "image/webp": "WEBP"}
