@@ -151,10 +151,9 @@ export function ProjectEditor({ owner }: { owner: Owner | null }) {
             <VideoSlot state={state} catalog={catalog} error={errorFor("video")} />
             {owner && <Byline owner={owner} />}
             <StoryEditor {...props} note={storyNote} />
-            <BuiltEditor {...props} />
           </>
         }
-        rest={[<FactsEditor key="facts" {...props} />]}
+        rest={[<FactsEditor key="facts" {...props} />, <BuiltEditor key="built" {...props} />]}
       />
     </EditorLayout>
   );
@@ -187,7 +186,7 @@ function EditorLayout({ header, children }: { header: ReactNode; children: React
 }
 
 export function EditorSkeleton() {
-  const block = (height: number) => <div className={`${card} animate-pulse`} style={{ height }} />;
+  const block = (height: number, className = "") => <div className={`${card} animate-pulse ${className}`} style={{ height }} />;
   return (
     <EditorLayout header={<EditorHeader />}>
       <PageGrid
@@ -203,10 +202,9 @@ export function EditorSkeleton() {
             <div className={`${card} aspect-video animate-pulse desk:aspect-auto desk:min-h-[200px] desk:flex-1`} />
             {block(40)}
             {block(153)}
-            {block(137)}
           </>
         }
-        rest={[block(234)]}
+        rest={[block(234), block(137, "desk:flex-auto")]}
       />
     </EditorLayout>
   );

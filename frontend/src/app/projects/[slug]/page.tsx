@@ -58,7 +58,7 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
   const [project, catalog, account] = await Promise.all([fetchPublishedProject(slug), fetchCatalog(), getAccount()]);
   if (!project) notFound();
 
-  // D7 (D29, L2): details on the left, video, story and Built with on the right; the DOM follows the phone's order (PageGrid).
+  // D7 (D29, L2): details, repository and Built with on the left, video and story on the right; the DOM follows the phone's order (PageGrid).
   return (
     <main className="mx-auto max-w-[1920px] px-[16px] py-[16px] sm:px-[48px]">
       <BackLink />
@@ -75,10 +75,13 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
               />
             </SignedIn>
             <StoryCard project={project} />
-            <BuiltWith project={project} catalog={catalog} />
           </>
         }
-        rest={[<FactsStrip key="facts" project={project} catalog={catalog} />, <RepoPreview key="repo" project={project} />]}
+        rest={[
+          <FactsStrip key="facts" project={project} catalog={catalog} />,
+          <RepoPreview key="repo" project={project} />,
+          <BuiltWith key="built" project={project} catalog={catalog} />,
+        ]}
       />
     </main>
   );

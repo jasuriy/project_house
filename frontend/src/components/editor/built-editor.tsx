@@ -26,7 +26,7 @@ export function BuiltEditor({ form, setField, catalog, errorFor, chip, busy }: S
   const tools = catalog.tech.filter((t) => t.group !== "Languages").map(toOption);
 
   return (
-    <FormSection id="built" icon={Layers} title="Built with">
+    <FormSection id="built" icon={Layers} title="Built with" className="desk:flex-auto">
       <Field id="languages" label="Programming languages" missing={!!errorFor("languages")} aside={chip("languages")}>
         <ChipsField
           id="languages"

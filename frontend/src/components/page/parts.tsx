@@ -65,12 +65,14 @@ const LEFT_ROWS = ["desk:row-start-2", "desk:row-start-3"];
 
 /**
  * The page grid of D7 and U4 (D29, L2 layout). The DOM follows the phone's reading order: name card, the
- * video column (video, author, story, built with), then the other cards, so keyboards and screen readers
- * meet them in the order a phone shows them. On desktop the name card and the others fill the left
- * column's rows 1-3; the video column is one block spanning rows 1-4, and the last row (1fr) takes its
- * extra height, so the left rows keep their own heights. Row gaps are margins, so an empty row adds nothing.
- * `fill`: the grid takes the height its parent has left and the video column stretches to it, so a child
- * of the video column can grow into the space (the upload page's video slot). Parent must be a flex column.
+ * video column (video, author, story), then the other cards (facts, repository, built with), so keyboards and
+ * screen readers meet them in the order a phone shows them. On desktop the name card and the others fill the
+ * left column's rows 1-4, the last of them in the last row (1fr); the video column is one block spanning
+ * rows 1-4, so the left rows keep their own heights. Row gaps are margins, so an empty row adds nothing.
+ * Both columns end on one line: the video column stretches to the grid's height (a child can grow into the
+ * space: the project page's story card, the upload page's video slot), and the last left card stretches
+ * to the grid's bottom (its wrapper is a flex column; the card inside needs `desk:flex-auto`).
+ * `fill`: the grid also takes the height its parent has left. Parent must be a flex column.
  */
 export function PageGrid({ first, media, rest, fill = false }: { first: ReactNode; media: ReactNode; rest: ReactNode[]; fill?: boolean }) {
   return (
@@ -78,9 +80,14 @@ export function PageGrid({ first, media, rest, fill = false }: { first: ReactNod
       className={`flex flex-col gap-gs desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,calc((100%-var(--gc))*var(--lf)))] desk:grid-rows-[auto_auto_auto_1fr] desk:items-start desk:gap-x-gc desk:gap-y-0 ${fill ? "desk:flex-1" : ""}`}
     >
       <div className="min-w-0 desk:col-start-1 desk:row-start-1">{first}</div>
-      <div className={`flex min-w-0 flex-col gap-gs desk:col-start-2 desk:row-[1/span_4] ${fill ? "desk:self-stretch" : ""}`}>{media}</div>
+      <div className="flex min-w-0 flex-col gap-gs desk:col-start-2 desk:row-[1/span_4] desk:self-stretch">{media}</div>
       {rest.map((item, i) => (
-        <div key={i} className={`min-w-0 empty:hidden desk:col-start-1 desk:mt-gs ${LEFT_ROWS[i]}`}>
+        <div
+          key={i}
+          className={`min-w-0 empty:hidden desk:col-start-1 desk:mt-gs ${
+            i === rest.length - 1 ? "desk:row-start-4 desk:flex desk:flex-col desk:self-stretch" : LEFT_ROWS[i]
+          }`}
+        >
           {item}
         </div>
       ))}

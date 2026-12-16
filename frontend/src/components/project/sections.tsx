@@ -110,7 +110,7 @@ export function FactsStrip({ project, catalog }: { project: Project; catalog: Ca
 
 export function BuiltWith({ project, catalog }: { project: Project; catalog: Catalog }) {
   return (
-    <section aria-labelledby="bw" className={`${card} flex flex-col gap-gi p-pc`}>
+    <section aria-labelledby="bw" className={`${card} flex flex-col gap-gi p-pc desk:flex-auto`}>
       <h2 id="bw" className="text-h font-semibold">
         Built with
       </h2>
@@ -209,7 +209,7 @@ export function StoryCard({ project }: { project: Project }) {
   return (
     <section
       aria-label="The story"
-      className={`${card} grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-x-pi gap-y-gi px-pi py-pc max-sm:grid-flow-row max-sm:gap-[20px] max-sm:p-[16px]`}
+      className={`${card} grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-x-pi gap-y-gi px-pi py-pc desk:flex-auto max-sm:grid-flow-row max-sm:gap-[20px] max-sm:p-[16px]`}
     >
       {steps.map((step) => (
         <div key={step.field} className="flex min-w-0 flex-col gap-[8px]">
