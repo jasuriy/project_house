@@ -4,6 +4,7 @@ import { headerAddButton } from "@/components/page/parts";
 import { getAccount } from "@/lib/server-api";
 import { AccountMenu } from "./account-menu";
 import { AuthLinks } from "./auth-links";
+import { NotificationBell } from "./notification-bell";
 
 /**
  * The right end of the header (accounts step 2): Log in and Sign up for a visitor; Add project and
@@ -29,6 +30,7 @@ export async function AccountNav({ showAdd = true, showMenu = true }: { showAdd?
               <span className="max-sm:sr-only">Add project</span>
             </Link>
           )}
+          <NotificationBell unread={account.me.unread_notifications} newestUnreadAt={account.me.newest_unread_at} />
           {showMenu && <AccountMenu name={account.me.display_name} username={account.me.username} avatarUrl={account.me.avatar_url} />}
         </>
       )}

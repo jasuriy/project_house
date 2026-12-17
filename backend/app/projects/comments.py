@@ -175,11 +175,15 @@ async def delete_comment(session: AsyncSession, comment_id: uuid.UUID, person: U
 # --- notifications ------------------------------------------------------------------------------
 
 
-async def unread_count(session: AsyncSession, user_id: uuid.UUID) -> int:
-    unread = select(func.count()).where(
-        Notification.user_id == user_id, Notification.read_at.is_(None)
+async def unread(session: AsyncSession, user_id: uuid.UUID) -> tuple[int, datetime | None]:
+    """How many notifications the person has not read, and when the newest of them was made."""
+    row = await session.execute(
+        select(func.count(), func.max(Notification.created_at)).where(
+            Notification.user_id == user_id, Notification.read_at.is_(None)
+        )
     )
-    return await session.scalar(unread) or 0
+    count, newest = row.one()
+    return count, newest
 
 
 async def list_notifications(
@@ -209,7 +213,7 @@ async def list_notifications(
         )
         for n, who, body, slug, name in rows
     ]
-    return NotificationList(unread=await unread_count(session, person.id), items=items)
+    return NotificationList(unread=(await unread(session, person.id))[0], items=items)
 
 
 async def mark_all_read(session: AsyncSession, user_id: uuid.UUID) -> None:

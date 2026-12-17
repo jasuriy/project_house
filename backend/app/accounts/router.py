@@ -73,8 +73,10 @@ async def log_out(session: DbSession, response: Response, token: SessionToken = 
 async def me(
     user: Annotated[User, Depends(current_user)], session: DbSession, storage: Files
 ) -> Me:
-    unread = await comments.unread_count(session, user.id)
-    return service.me_out(user, storage).model_copy(update={"unread_notifications": unread})
+    count, newest = await comments.unread(session, user.id)
+    return service.me_out(user, storage).model_copy(
+        update={"unread_notifications": count, "newest_unread_at": newest}
+    )
 
 
 @router.put("/me/profile")

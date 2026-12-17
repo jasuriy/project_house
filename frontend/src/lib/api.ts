@@ -167,7 +167,21 @@ export type Me = {
   github_login: string | null;
   avatar_url: string | null;
   created_at: string;
+  unread_notifications: number; // only GET /auth/me counts them; other answers leave 0
+  newest_unread_at: string | null; // when the newest of them was made (the same: only GET /auth/me)
 } & ProfileDetails;
+
+/** One row of the bell (GET /me/notifications): someone replied to your comment, or mentioned you. */
+export type AppNotification = {
+  id: string;
+  kind: "reply" | "mention";
+  actor: Owner;
+  project: { slug: string; name: string | null };
+  comment_id: string;
+  preview: string;
+  created_at: string;
+  read: boolean;
+};
 
 /** What GitHub shows for an account, each null when it shows nothing (POST /autofill/github-user). */
 export type ProfileSuggestions = {
@@ -317,6 +331,9 @@ export const api = {
       body: json({ body, parent_id: parentId }),
     }),
   deleteComment: (id: string) => request<null>(`/comments/${id}`, { method: "DELETE" }),
+  // The bell: the newest rows with their read state, and "mark everything read" (204).
+  notifications: () => request<{ unread: number; items: AppNotification[] }>("/me/notifications"),
+  readNotifications: () => request<null>("/me/notifications/read", { method: "POST" }),
   // The @ list: up to five people whose username or name starts with q (never the asker).
   searchUsers: (q: string) => request<Owner[]>(`/users?q=${encodeURIComponent(q)}`),
 };

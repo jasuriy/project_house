@@ -163,3 +163,4 @@ class Me(BaseModel):
     created_at: datetime
     # Counted only by GET /auth/me, which every header reads; other answers leave it 0.
     unread_notifications: int = 0
+    newest_unread_at: datetime | None = None  # when the newest unread one was made

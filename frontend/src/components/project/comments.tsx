@@ -58,8 +58,23 @@ export function CommentsProvider({
   const [count, setCount] = useState(initial);
   const [chosen, setChosen] = useState<boolean | null>(null); // null: nothing pressed yet, the address decides
   const hashed = useSyncExternalStore(noSubscribe, hashedComment, () => "");
-  const open = chosen ?? hashed !== "";
+  const [link, setLink] = useState(""); // a #comment link followed on this page (the bell's)
+  const linked = link || hashed;
+  const open = chosen ?? linked !== "";
   const last = useRef<HTMLElement | null>(null); // the opener pressed: focus goes back to it
+
+  // A link to a comment of this same page only changes the hash (`hashchange`; the bell fires it by hand,
+  // as pushState does not): open the panel at it, whatever was pressed before (an open panel jumps itself).
+  useEffect(() => {
+    const follow = () => {
+      const id = hashedComment();
+      if (!id) return;
+      setChosen(null);
+      setLink(id);
+    };
+    addEventListener("hashchange", follow);
+    return () => removeEventListener("hashchange", follow);
+  }, []);
 
   const shared: Shared = {
     slug,
@@ -68,7 +83,7 @@ export function CommentsProvider({
     open,
     count,
     setCount,
-    linked: chosen === null ? hashed : "",
+    linked: chosen === null ? linked : "",
     toggle: (opener) => {
       last.current = opener;
       setChosen(!open);
@@ -133,6 +148,13 @@ function reveal(id: string, link = false) {
   if (link) document.getElementById(`reply-${id}`)?.focus({ preventScroll: true });
 }
 
+/** The open threads with `target`'s thread added. A new Set always, so the panel renders and its `after` step runs. */
+const unfold = (target: ProjectComment) => (threads: ReadonlySet<string>) => {
+  const next = new Set(threads);
+  if (target.parent_id) next.add(target.parent_id);
+  return next;
+};
+
 function CommentsPanel() {
   const { slug, owner, me, count, setCount, linked, close } = useComments();
   const pathname = usePathname();
@@ -164,19 +186,21 @@ function CommentsPanel() {
     api.comments(slug).then(
       ({ items }) => {
         if (!live) return;
-        const target = items.find((c) => c.id === jump.current);
-        jump.current = "";
-        if (target?.parent_id) setExpanded((threads) => new Set(threads).add(target.parent_id!));
         // Nothing to point at (a press, a missing comment, Retry): keep the focus on the panel, and on
         // the first read bring the panel up when its top sits low (the page was too short to scroll before).
-        after.current = target
-          ? () => reveal(target.id, true)
-          : () => {
-              if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
-              if (attempt === 0 && panel.current!.getBoundingClientRect().top > innerHeight * 0.6) {
-                panel.current!.scrollIntoView({ block: "start", behavior: calm() });
-              }
-            };
+        const target = items.find((c) => c.id === jump.current);
+        if (target) {
+          setExpanded(unfold(target));
+          after.current = () => reveal(target.id, true);
+        } else {
+          after.current = () => {
+            if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
+            if (attempt === 0 && panel.current!.getBoundingClientRect().top > innerHeight * 0.6) {
+              panel.current!.scrollIntoView({ block: "start", behavior: calm() });
+            }
+          };
+        }
+        jump.current = "";
         setCount(countOf(items));
         setLoad({ status: "ready", items });
       },
@@ -186,6 +210,33 @@ function CommentsPanel() {
       live = false;
     };
   }, [slug, attempt, setCount]);
+
+  // A link to another comment of this page, followed while the panel is open (the bell): jump in place, so
+  // drafts and open threads stay. A comment posted after the list was read is not in it: read the list again.
+  useEffect(() => {
+    const follow = () => {
+      const id = hashedComment();
+      if (!id) return;
+      const point = (items: ProjectComment[]) => {
+        const target = items.find((c) => c.id === id);
+        if (!target) return false;
+        setExpanded(unfold(target));
+        after.current = () => reveal(target.id, true);
+        return true;
+      };
+      if (load.status === "ready" && point(load.items)) return;
+      api.comments(slug).then(
+        ({ items }) => {
+          setLoad({ status: "ready", items });
+          setCount(countOf(items));
+          point(items);
+        },
+        () => {},
+      );
+    };
+    addEventListener("hashchange", follow);
+    return () => removeEventListener("hashchange", follow);
+  }, [slug, load, setCount]);
 
   const items = load.status === "ready" ? load.items : [];
   const reload = () => {

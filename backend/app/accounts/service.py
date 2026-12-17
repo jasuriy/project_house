@@ -94,7 +94,7 @@ def photo_url(user: User, storage: Storage) -> str | None:
     return storage.presign_get(user.avatar_key) if user.avatar_key else user.avatar_url
 
 
-_COMPUTED = {"avatar_url", "unread_notifications"}
+_COMPUTED = {"avatar_url", "unread_notifications", "newest_unread_at"}
 
 
 def me_out(user: User, storage: Storage) -> Me:

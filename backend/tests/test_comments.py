@@ -3,6 +3,7 @@ thread rules, mentions, who may delete, placeholders, deleted accounts and proje
 
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 
 import httpx
 import pytest
@@ -355,6 +356,24 @@ async def test_the_search_matches_any_word_of_the_display_name(
             p["username"] for p in (await client.get("/api/v1/users", params={"q": q})).json()
         ] == ["zed"]
     assert (await client.get("/api/v1/users?q=mith")).json() == []
+
+
+async def test_me_tells_when_the_newest_unread_notification_was_made(
+    client: httpx.AsyncClient, project: uuid.UUID
+) -> None:
+    bob = await make_account("bob")
+    await say(bob, "@ada first")
+    assert (await client.get("/api/v1/auth/me")).json()["newest_unread_at"] is not None
+    seen = (await bell(client))["items"][0]["created_at"]
+    assert (await client.post("/api/v1/me/notifications/read")).status_code == 204
+    me = (await client.get("/api/v1/auth/me")).json()
+    assert me["unread_notifications"] == 0 and me["newest_unread_at"] is None
+
+    await say(bob, "@ada second")
+    me = (await client.get("/api/v1/auth/me")).json()
+    assert me["unread_notifications"] == 1  # the same count as before the read: only the time tells
+    assert datetime.fromisoformat(me["newest_unread_at"]) > datetime.fromisoformat(seen)
+    await bob.aclose()
 
 
 async def test_notifications_are_listed_newest_first_read_and_counted_on_me(
