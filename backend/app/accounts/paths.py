@@ -7,7 +7,10 @@ around the rule. Anything else becomes the feed.
 
 import re
 
-PAGES = re.compile(r"^/(?:new|settings/profile|projects/[a-z0-9-]{1,80}|u/[a-z0-9-]{1,30})?$")
+# A project page may carry #comment-<id>: the link a visitor's Reply sends through login.
+PAGES = re.compile(
+    r"^/(?:new|settings/profile|projects/[a-z0-9-]{1,80}(?:#comment-[0-9a-f-]{36})?|u/[a-z0-9-]{1,30})?$"
+)
 
 
 def safe_next(raw: str | None) -> str:

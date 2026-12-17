@@ -144,8 +144,9 @@ def _flow_cookie_rules() -> dict:
 
 
 def _with_message(path: str, code: str) -> str:
-    joiner = "&" if "?" in path else "?"
-    return f"{path}{joiner}github={code}"
+    page, hash_, fragment = path.partition("#")  # the message goes before a #comment-<id>
+    joiner = "&" if "?" in page else "?"
+    return f"{page}{joiner}github={code}{hash_}{fragment}"
 
 
 def _login_page(next_path: str, code: str) -> str:

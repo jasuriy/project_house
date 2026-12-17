@@ -115,8 +115,20 @@ export type Project = ProjectForm & Marks & {
   repo_url: string | null;
   repo: RepoSnapshot | null;
   owner: Owner;
+  comment_count: number; // comments with text, replies included
   created_at: string;
   updated_at: string;
+};
+
+/** One comment (GET /projects/by-slug/<slug>/comments). A placeholder ("Comment deleted") has no author and no body. */
+export type ProjectComment = {
+  id: string;
+  parent_id: string | null; // the top comment of its thread; null for a top comment
+  author: Owner | null;
+  body: string | null;
+  mentions: string[]; // usernames in the body that belong to accounts
+  created_at: string;
+  can_delete: boolean; // for the reader
 };
 
 /** One project in the feed (GET /projects): what its card shows. */
@@ -297,4 +309,14 @@ export const api = {
   // Like or Save (on), or take it back; the answer is the project's marks after the change.
   mark: (slug: string, kind: "like" | "save", on: boolean) =>
     request<Marks>(`/projects/by-slug/${encodeURIComponent(slug)}/${kind}`, { method: on ? "PUT" : "DELETE" }),
+  // Comments: threads in the server's order (see groupThreads); a reply's parent is the thread's top comment.
+  comments: (slug: string) => request<{ items: ProjectComment[] }>(`/projects/by-slug/${encodeURIComponent(slug)}/comments`),
+  addComment: (slug: string, body: string, parentId: string | null) =>
+    request<ProjectComment>(`/projects/by-slug/${encodeURIComponent(slug)}/comments`, {
+      method: "POST",
+      body: json({ body, parent_id: parentId }),
+    }),
+  deleteComment: (id: string) => request<null>(`/comments/${id}`, { method: "DELETE" }),
+  // The @ list: up to five people whose username or name starts with q (never the asker).
+  searchUsers: (q: string) => request<Owner[]>(`/users?q=${encodeURIComponent(q)}`),
 };

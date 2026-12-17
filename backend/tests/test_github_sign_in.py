@@ -204,6 +204,9 @@ def test_a_message_joins_the_query_the_path_already_has() -> None:
     # Targets are checked by safe_next (no query today); the helper must still not break one.
     assert _with_message("/new", "existing") == "/new?github=existing"
     assert _with_message("/new?x=1", "existing") == "/new?x=1&github=existing"
+    # The message goes before a #comment-<id>, or it would become part of the fragment.
+    with_message = _with_message("/projects/p#comment-1", "existing")
+    assert with_message == "/projects/p?github=existing#comment-1"
 
 
 async def test_an_email_of_a_password_account_is_never_linked(
@@ -277,6 +280,33 @@ async def test_next_can_only_be_a_page_of_this_site(
     response = await come_back(client, await start(client, bad))
 
     assert response.headers["location"] == "/"
+
+
+COMMENT_PAGE = "/projects/gitui#comment-c5cee5bb-1111-2222-3333-444455556666"
+
+
+async def test_a_comment_link_survives_the_whole_github_flow(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    # A visitor's Reply sends the person through login to this address: the fragment must come out.
+    response = await come_back(client, await start(client, COMMENT_PAGE))
+    assert response.headers["location"] == COMMENT_PAGE
+
+    client.cookies.clear()  # the same person signing up again: the message goes before the fragment
+    response = await come_back(client, await start(client, COMMENT_PAGE, mode="signup"))
+    assert response.headers["location"] == COMMENT_PAGE.replace("#", "?github=existing#")
+
+
+async def test_a_comment_link_stays_in_the_login_pages_next_when_github_fails(
+    client: httpx.AsyncClient, github: FakeGitHub
+) -> None:
+    github.emails = []
+
+    response = await come_back(client, await start(client, COMMENT_PAGE, mode="signup"))
+
+    assert response.headers["location"] == (
+        "/login?github=no_email&next=%2Fprojects%2Fgitui%23comment-c5cee5bb-1111-2222-3333-444455556666"
+    )
 
 
 # --- callback: connect ----------------------------------------------------------------------------
@@ -366,11 +396,15 @@ async def test_a_taken_username_gets_the_next_number(
 
 
 def test_server_next_rule() -> None:
-    allowed = ["/", "/new", "/settings/profile", "/projects/reflex", "/u/jasuriy"]
+    fragment = "comment-c5cee5bb-1111-2222-3333-444455556666"
+    comment = "/projects/gitui#" + fragment
+    allowed = ["/", "/new", "/settings/profile", "/projects/reflex", "/u/jasuriy", comment]
     refused = [
         "//evil.com", "/\\evil.com", "https://evil.com", "javascript:alert(1)", "/\t/evil.com",
         "/.//evil.com", "/x/..//evil.com", "/%2e%2e//evil.com", "/u/../new", "/settings",
         "/settings/profile/", "/settings/other", "/new?x=1", "/projects/Reflex", "", None,
+        "/projects/gitui#comment-x", "/projects/gitui#evil", "/u/jasuriy#" + fragment,
+        comment + "#x", "/new#" + fragment,
     ]  # fmt: skip
     for path in allowed:
         assert safe_next(path) == path

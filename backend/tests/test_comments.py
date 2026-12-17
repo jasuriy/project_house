@@ -87,7 +87,7 @@ async def test_a_comment_and_a_reply_with_their_notifications(
     await bob.aclose()
 
 
-async def test_a_reply_to_a_reply_a_placeholder_or_another_project_is_refused(
+async def test_a_reply_to_a_reply_or_to_another_projects_comment_is_refused(
     client: httpx.AsyncClient, project: uuid.UUID
 ) -> None:
     await add_project(await account_id(client), "other")
@@ -101,10 +101,23 @@ async def test_a_reply_to_a_reply_a_placeholder_or_another_project_is_refused(
     for parent in (other["id"], str(uuid.uuid4())):
         missing = await bob.post(f"{P}/reflex/comments", json={"body": "x", "parent_id": parent})
         assert missing.status_code == 404
-    assert await delete_comment(bob, top["id"]) == 204  # a placeholder: its reply stays
-    gone = await bob.post(f"{P}/reflex/comments", json={"body": "x", "parent_id": top["id"]})
-    assert gone.status_code == 404
     assert ids(await items(client)) == [top["id"], reply["id"]]
+    await bob.aclose()
+
+
+async def test_a_reply_under_a_placeholder_is_accepted_and_tells_nobody(
+    client: httpx.AsyncClient, project: uuid.UUID
+) -> None:
+    bob = await make_account("bob")
+    top = await say(bob, "top")
+    first = await say(client, "first reply", top["id"])
+    assert await delete_comment(bob, top["id"]) == 204  # a placeholder: the reply stays
+    unread = (await bell(bob))["unread"]
+
+    late = await say(client, "still here", top["id"])
+    assert late["parent_id"] == top["id"]
+    assert ids(await items(client)) == [top["id"], first["id"], late["id"]]
+    assert (await bell(bob))["unread"] == unread  # the placeholder's author is gone: no "reply"
     await bob.aclose()
 
 

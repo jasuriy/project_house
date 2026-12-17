@@ -101,7 +101,7 @@ async def add_comment(
         parent = await session.scalar(
             select(Comment).where(Comment.id == data.parent_id, Comment.project_id == project.id)
         )
-        if parent is None or (parent.parent_id is None and parent.body is None):
+        if parent is None:
             raise AppError(404, "comment_not_found", "Comment not found")
         if parent.parent_id is not None:
             raise AppError(422, "reply_to_reply", "Reply to the top comment of the thread")

@@ -5,6 +5,7 @@ import { AccountNav } from "@/components/account/account-nav";
 import { CardActions, SignedIn } from "@/components/feed/card-actions";
 import { PageGrid } from "@/components/page/parts";
 import { BackLink } from "@/components/project/back-link";
+import { CommentsOpener, CommentsProvider, StoryOrComments } from "@/components/project/comments";
 import {
   BuiltWith,
   Byline,
@@ -58,24 +59,34 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
   const [project, catalog, account] = await Promise.all([fetchPublishedProject(slug), fetchCatalog(), getAccount()]);
   if (!project) notFound();
 
+  // Only what the comments need of the reader, not the whole account (the email stays on the server).
+  const me = account.state === "in" ? { username: account.me.username, display_name: account.me.display_name, avatar_url: account.me.avatar_url } : null;
+
   // D7 (D29, L2): details, repository and Built with on the left, video and story on the right; the DOM follows the phone's order (PageGrid).
+  // While comments are open they replace the story and Built with stops stretching to the column's end (the left column may end above the right one).
   return (
-    <main className="mx-auto max-w-[1920px] px-[16px] py-[16px] sm:px-[48px]">
+    <main className="mx-auto max-w-[1920px] px-[16px] py-[16px] sm:px-[48px] desk:[&:has(#comments-panel)_[aria-labelledby=bw]]:flex-none">
       <BackLink />
       <PageGrid
         first={<IdentCard project={project} catalog={catalog} />}
         media={
-          <>
+          <CommentsProvider slug={project.slug} owner={project.owner.username} count={project.comment_count} me={me}>
             <VideoFrame project={project} />
             <SignedIn value={signedIn(account)}>
               <Byline
                 owner={project.owner}
                 link
-                actions={<CardActions slug={project.slug} name={project.name ?? "this project"} marks={marksOf(project)} size="page" />}
+                actions={
+                  <div className="flex items-center gap-[8px]">
+                    <CommentsOpener />
+                    <CardActions slug={project.slug} name={project.name ?? "this project"} marks={marksOf(project)} size="page" />
+                  </div>
+                }
               />
             </SignedIn>
-            <StoryCard project={project} />
-          </>
+            <CommentsOpener row />
+            <StoryOrComments story={<StoryCard project={project} />} />
+          </CommentsProvider>
         }
         rest={[
           <FactsStrip key="facts" project={project} catalog={catalog} />,

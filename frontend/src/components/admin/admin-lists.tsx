@@ -7,7 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AutoHide } from "@/components/account/auto-hide";
 import { Avatar } from "@/components/account/avatar";
 import { GitHubNotice } from "@/components/account/github-parts";
-import { card } from "@/components/page/parts";
+import { card, focusRing } from "@/components/page/parts";
 import { type AdminProject, type AdminUser, ApiError, type Choice, api } from "@/lib/api";
 import { dayMonthYear, labelOf } from "@/lib/catalog";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -18,7 +18,6 @@ type Target =
 
 const NETWORK_ERROR = "Could not delete. Check your connection and try again.";
 
-const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 const nameLink = `rounded-[4px] text-ink underline-offset-4 hover:underline ${focusRing}`;
 const th =
   "whitespace-nowrap border-y border-line bg-row px-[16px] py-[10px] text-cap font-medium text-muted first:pl-pi last:pr-pi last:text-right";

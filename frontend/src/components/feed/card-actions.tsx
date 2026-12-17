@@ -32,7 +32,12 @@ function remember(slug: string, marks: Marks) {
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
 /** 0 shows no number; 1240 shows "1.2k". */
-const shown = (n: number) => (n === 0 ? "" : compact.format(n).toLowerCase());
+export const shown = (n: number) => (n === 0 ? "" : compact.format(n).toLowerCase());
+
+/** The project page's bordered button (Like, Save, Comments). */
+export const pageButton =
+  "tap relative inline-flex h-[36px] items-center gap-[6px] rounded-[8px] border border-line bg-card px-[12px] text-cap font-semibold text-ink outline-none transition-colors " +
+  "hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary";
 
 const STYLES = {
   // Feed card and list row: thin outline icons, 36px (44px touch area on a phone, `tap`).
@@ -49,9 +54,7 @@ const STYLES = {
   // Project page, beside the author: the app's bordered button with its word; the word hides on a phone.
   page: {
     group: "flex items-center gap-[8px]",
-    button:
-      "tap relative inline-flex h-[36px] items-center gap-[6px] rounded-[8px] border border-line bg-card px-[12px] text-cap font-semibold text-ink outline-none transition-colors " +
-      "hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-primary",
+    button: pageButton,
     label: "max-sm:sr-only",
     // The same fixed slot: the buttons sit at the row's right edge, so a growing number would move the heart.
     count: "order-last min-w-[30px] font-medium text-muted",
