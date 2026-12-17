@@ -161,3 +161,5 @@ class Me(BaseModel):
     public_email: str | None
     open_to_work: bool
     created_at: datetime
+    # Counted only by GET /auth/me, which every header reads; other answers leave it 0.
+    unread_notifications: int = 0

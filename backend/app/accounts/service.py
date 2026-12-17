@@ -94,10 +94,13 @@ def photo_url(user: User, storage: Storage) -> str | None:
     return storage.presign_get(user.avatar_key) if user.avatar_key else user.avatar_url
 
 
+_COMPUTED = {"avatar_url", "unread_notifications"}
+
+
 def me_out(user: User, storage: Storage) -> Me:
     """The logged-in person as their own browser sees them, with a signed link to their photo."""
     return Me(
-        **{f: getattr(user, f) for f in Me.model_fields if f != "avatar_url"},
+        **{f: getattr(user, f) for f in Me.model_fields if f not in _COMPUTED},
         avatar_url=photo_url(user, storage),
     )
 

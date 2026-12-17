@@ -19,7 +19,8 @@ from app.accounts.models import User
 from app.accounts.service import photo_url
 from app.db import get_session
 from app.errors import AppError
-from app.projects.models import Project
+from app.projects import comments
+from app.projects.models import Comment, Project
 from app.storage import Storage, get_storage
 from app.uploads import delete_quietly
 
@@ -134,6 +135,11 @@ async def delete_user(user_id: uuid.UUID, admin: Admin, session: DbSession, stor
         delete(Project).where(Project.owner_id == user_id).returning(*PROJECT_FILE_KEYS)
     )
     keys = [key for row in project_keys for key in row] + list(photo)
+    # Their comments follow the same rule as a deleted comment, before the row (and the author
+    # link) goes.
+    await comments.retire(
+        session, list(await session.scalars(select(Comment.id).where(Comment.author_id == user_id)))
+    )
     await session.execute(delete(User).where(User.id == user_id))
     await session.commit()
     await delete_quietly(storage, _kept(keys))

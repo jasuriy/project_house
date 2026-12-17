@@ -3,6 +3,7 @@
 No business rules here; they live in service.py.
 """
 
+import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response
@@ -16,12 +17,17 @@ from app.db import get_session
 from app.errors import AppError
 from app.github import GitHub, get_github
 from app.previews import PreviewStarter, get_preview_starter, is_gif_demo, start_quietly
-from app.projects import service
+from app.projects import comments, service
 from app.projects.schemas import (
+    CommentIn,
+    CommentList,
+    CommentOut,
     DemoImageOut,
     DemoImageRequest,
     Feed,
     Marks,
+    NotificationList,
+    Owner,
     Profile,
     ProjectCreate,
     ProjectOut,
@@ -134,6 +140,17 @@ async def get_video_links(slug: str, session: Session, storage: Files) -> VideoO
 # --- profile page ------------------------------------------------------------------------------
 
 
+@router.get("/users")
+async def search_users(
+    q: Annotated[str, Query(min_length=1, max_length=30)],
+    session: Session,
+    storage: Files,
+    person: Author,
+) -> list[Owner]:
+    """People for the @ list in a comment: up to five, never the asker."""
+    return await service.search_users(session, storage, q, person.id)
+
+
 @router.get("/users/{username}")
 async def get_profile(
     username: Annotated[str, Path(max_length=30)], session: Session, storage: Files, viewer: Viewer
@@ -165,3 +182,33 @@ async def my_likes(session: Session, storage: Files, person: Author) -> Feed:
 async def my_saves(session: Session, storage: Files, person: Author) -> Feed:
     """What the person saved, for their own profile; no one else can ask for it."""
     return await service.list_marked(session, storage, "save", person.id)
+
+
+# --- comments and notifications ---------------------------------------------------------------
+
+
+@router.get("/projects/by-slug/{slug}/comments")
+async def list_comments(slug: str, session: Session, storage: Files, viewer: Viewer) -> CommentList:
+    return await comments.list_comments(session, storage, slug, viewer.id if viewer else None)
+
+
+@router.post("/projects/by-slug/{slug}/comments", status_code=201)
+async def add_comment(
+    slug: str, data: CommentIn, session: Session, storage: Files, person: Author
+) -> CommentOut:
+    return await comments.add_comment(session, storage, slug, data, person)
+
+
+@router.delete("/comments/{comment_id}", status_code=204)
+async def delete_comment(comment_id: uuid.UUID, session: Session, person: Author) -> None:
+    await comments.delete_comment(session, comment_id, person)
+
+
+@router.get("/me/notifications")
+async def my_notifications(session: Session, storage: Files, person: Author) -> NotificationList:
+    return await comments.list_notifications(session, storage, person)
+
+
+@router.post("/me/notifications/read", status_code=204)
+async def read_notifications(session: Session, person: Author) -> None:
+    await comments.mark_all_read(session, person.id)

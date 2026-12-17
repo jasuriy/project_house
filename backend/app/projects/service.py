@@ -28,7 +28,7 @@ from app.catalog import REQUIRED_LISTS, REQUIRED_TEXT
 from app.demo_images import download_first, pick_demo_images
 from app.errors import AppError
 from app.github import GitHub, GitHubUnavailable, RepoSnapshot, parse_repo_url
-from app.projects.models import Like, Project, Save
+from app.projects.models import Comment, Like, Project, Save
 from app.projects.schemas import (
     DemoImageOut,
     Feed,
@@ -81,13 +81,14 @@ def owner_out(user: User, storage: Storage) -> Owner:
     )
 
 
-def to_out(project: Project, storage: Storage, marks: Marks) -> ProjectOut:
+def to_out(project: Project, storage: Storage, marks: Marks, comment_count: int = 0) -> ProjectOut:
     """The project as the API returns it, with fresh signed links to its files."""
-    computed = {"video", "image_url", "repo", "owner", *Marks.model_fields}
+    computed = {"video", "image_url", "repo", "owner", "comment_count", *Marks.model_fields}
     columns = {f: getattr(project, f) for f in ProjectOut.model_fields if f not in computed}
     return ProjectOut(
         **columns,
         **marks.model_dump(),
+        comment_count=comment_count,
         video=video_out(project, storage),
         # An image demo is a poster without a video (spec 2026-12-09-image-demo, section 2).
         image_url=storage.presign_get(project.poster_key)
@@ -315,7 +316,8 @@ async def get_project_out(
 ) -> ProjectOut:
     project = await get_published(session, slug)
     marks = await marks_for(session, [project.id], viewer_id)
-    return to_out(project, storage, marks[project.id])
+    texts = select(func.count()).where(Comment.project_id == project.id, Comment.body.is_not(None))
+    return to_out(project, storage, marks[project.id], await session.scalar(texts) or 0)
 
 
 async def get_published_video(session: AsyncSession, storage: Storage, slug: str) -> VideoOut:
@@ -328,10 +330,14 @@ async def get_published_video(session: AsyncSession, storage: Storage, slug: str
 # --- feed -----------------------------------------------------------------------------------
 
 
+def _escaped(text: str) -> str:
+    """The text for a LIKE pattern: % and _ typed by the person stay literal."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _like(text: str) -> str:
-    """A LIKE pattern that matches the text anywhere; % and _ typed by the person stay literal."""
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+    """A LIKE pattern that matches the text anywhere."""
+    return f"%{_escaped(text)}%"
 
 
 async def list_published(
@@ -427,6 +433,23 @@ async def get_profile(
         joined=user.created_at.strftime("%Y-%m"),
     )
     return Profile(user=person, projects=feed.items)
+
+
+async def search_users(
+    session: AsyncSession, storage: Storage, q: str, asker_id: uuid.UUID
+) -> list[Owner]:
+    """Up to five people for the @ list: the username, or any word of the display name, starts with
+    `q` (case ignored). The asker is left out."""
+    start = f"{_escaped(q)}%"
+    match = or_(
+        User.username.ilike(start, escape="\\"),
+        User.display_name.ilike(start, escape="\\"),
+        User.display_name.ilike(f"% {start}", escape="\\"),
+    )
+    users = await session.scalars(
+        select(User).where(match, User.id != asker_id).order_by(User.username).limit(5)
+    )
+    return [owner_out(u, storage) for u in users]
 
 
 # --- likes and saves ----------------------------------------------------------------------------

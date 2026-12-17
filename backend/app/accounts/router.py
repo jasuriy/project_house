@@ -25,6 +25,7 @@ from app.accounts.schemas import LogIn, Me, ProfileEdit, SignUp
 from app.config import get_settings
 from app.db import get_session
 from app.errors import AppError
+from app.projects import comments
 from app.storage import Storage, get_storage
 
 router = APIRouter(prefix="/api/v1/auth")
@@ -69,8 +70,11 @@ async def log_out(session: DbSession, response: Response, token: SessionToken = 
 
 
 @router.get("/me")
-async def me(user: Annotated[User, Depends(current_user)], storage: Files) -> Me:
-    return service.me_out(user, storage)
+async def me(
+    user: Annotated[User, Depends(current_user)], session: DbSession, storage: Files
+) -> Me:
+    unread = await comments.unread_count(session, user.id)
+    return service.me_out(user, storage).model_copy(update={"unread_notifications": unread})
 
 
 @router.put("/me/profile")

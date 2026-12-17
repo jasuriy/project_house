@@ -1,5 +1,5 @@
-"""The projects table (one row is one published project, written only on Render) and the likes and
-saves people put on projects."""
+"""The projects table (one row is one published project, written only on Render), the likes and
+saves people put on projects, and the comments on them with the notifications they cause."""
 
 import uuid
 from datetime import date, datetime
@@ -95,3 +95,40 @@ class Like(_Mark, Base):
 
 class Save(_Mark, Base):
     __tablename__ = "saves"
+
+
+class Comment(Base):
+    """A comment on a project page; one reply level (parent_id is a top comment). A placeholder
+    ("Comment deleted") has body and author_id both null and keeps its replies. The database
+    removes comments with their project or top comment (CASCADE); the author is only a safety net
+    (SET NULL): service rules empty the author themselves (projects/comments.py)."""
+
+    __tablename__ = "comments"
+    __table_args__ = (Index("ix_comments_project_id_created_at", "project_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("comments.id", ondelete="CASCADE"), index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str | None] = mapped_column(Text)
+    # Usernames (lowercase) of existing accounts named with @ in the body.
+    mentions: Mapped[list[str]] = _text_list()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Notification(Base):
+    """Something the person is told in the app: `actor` replied to their comment or mentioned them
+    in `comment`. Goes with the person, the actor or the comment (CASCADE)."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_user_id_created_at", "user_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    comment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("comments.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)  # "reply" or "mention"
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    read_at: Mapped[datetime | None]

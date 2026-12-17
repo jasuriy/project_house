@@ -197,6 +197,7 @@ class ProjectOut(Marks):
     repo_url: str | None
     repo: RepoSnapshot | None
     owner: Owner
+    comment_count: int  # comments with text, replies included; deleted ones are not counted
     created_at: datetime
     updated_at: datetime
 
@@ -242,3 +243,48 @@ class ProfileUser(Owner):
 class Profile(BaseModel):
     user: ProfileUser
     projects: list[ProjectCard]
+
+
+class CommentIn(BaseModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    parent_id: uuid.UUID | None = None
+
+
+class CommentOut(BaseModel):
+    """One comment. A placeholder ("Comment deleted") has no author and no body; an author who is
+    gone from a comment that still has text is shown without a name."""
+
+    id: uuid.UUID
+    parent_id: uuid.UUID | None
+    author: Owner | None
+    body: str | None
+    mentions: list[str]
+    created_at: datetime
+    can_delete: bool  # for the person asking
+
+
+class CommentList(BaseModel):
+    """Every thread: top comments newest first, each followed by its replies, oldest first."""
+
+    items: list[CommentOut]
+
+
+class NotificationProject(BaseModel):
+    slug: str
+    name: str | None
+
+
+class NotificationOut(BaseModel):
+    id: uuid.UUID
+    kind: Literal["reply", "mention"]
+    actor: Owner
+    project: NotificationProject
+    comment_id: uuid.UUID
+    preview: str
+    created_at: datetime
+    read: bool
+
+
+class NotificationList(BaseModel):
+    unread: int  # all unread, not only those in `items`
+    items: list[NotificationOut]
