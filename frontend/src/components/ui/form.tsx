@@ -314,7 +314,7 @@ export function FormSection({
   return (
     <section aria-labelledby={id} className={`flex flex-col gap-[16px] rounded-[16px] border border-line bg-card p-[20px] max-sm:p-[16px] ${className}`}>
       <header className="flex items-center justify-between gap-[12px]">
-        <h2 id={id} className="flex items-center gap-[10px] text-h font-semibold">
+        <h2 id={id} className="flex items-center gap-[10px] text-h font-semibold text-balance">
           <span aria-hidden="true" className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-full bg-mist text-primary">
             <Icon size={18} strokeWidth={2} />
           </span>

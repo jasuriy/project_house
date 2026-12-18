@@ -225,7 +225,7 @@ export function RepoEditor({
     <FormSection
       id="repository"
       icon={GitHubIcon}
-      title={repo ? "Repository" : "Start with your repository"}
+      title={repo ? "Repository" : "Paste a GitHub link to auto-fill the form"}
       className="border-2 border-primary!"
       aside={
         repo && !editing ? (
