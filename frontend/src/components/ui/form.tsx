@@ -294,7 +294,7 @@ export function InlineCheck({ id, checked, onChange, children }: { id: string; c
 
 /**
  * A form section: an icon in a soft circle, a title, an optional note on the right, then its fields.
- * `className`: extra classes for the card itself (the video card's growing height).
+ * `className`: extra classes for the card itself (the Built with card's growing height).
  */
 export function FormSection({
   id,

@@ -199,7 +199,7 @@ export function EditorSkeleton() {
         }
         media={
           <>
-            <div className={`${card} aspect-video animate-pulse desk:aspect-auto desk:min-h-[200px] desk:flex-1`} />
+            <div className={`${card} aspect-video animate-pulse`} />
             {block(40)}
             {block(153)}
           </>

@@ -73,7 +73,7 @@ const LEFT_ROWS = ["desk:row-start-2", "desk:row-start-3"];
  * left column's rows 1-4, the last of them in the last row (1fr); the video column is one block spanning
  * rows 1-4, so the left rows keep their own heights. Row gaps are margins, so an empty row adds nothing.
  * Both columns end on one line: the video column stretches to the grid's height (a child can grow into the
- * space: the project page's story card, the upload page's video slot), and the last left card stretches
+ * space: the project page's story card), and the last left card stretches
  * to the grid's bottom (its wrapper is a flex column; the card inside needs `desk:flex-auto`).
  * `fill`: the grid also takes the height its parent has left. Parent must be a flex column.
  */

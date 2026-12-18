@@ -12,11 +12,9 @@ const megabytes = (bytes: number) => formatSize(bytes).replace(".0", "");
 
 type Job = { fileName: string; size: number; phase: "preparing" | "uploading" | "finishing"; progress: number };
 
-// One box for the empty slot, the progress and the picked video, so choosing a video never changes the
-// page height. From the desktop width it takes the height the column has left (at least 200px, at most
-// 16:9 of its width: 100cqw is the card's content width, see the card's container-type below); on
-// narrower screens it is 16:9.
-const frame = "relative aspect-video w-full overflow-hidden rounded-[12px] desk:aspect-auto desk:min-h-[200px] desk:flex-1 desk:max-h-[calc(100cqw*9/16)]";
+// One 16:9 box for the empty slot, the progress and the picked video, so choosing a video never changes
+// the page height. (The empty slot is taller than 16:9 on phones and tablets: see its classes.)
+const frame = "relative aspect-video w-full overflow-hidden rounded-[12px]";
 
 /**
  * The demo (a video or an image) in the project page's demo frame: a dashed slot while empty, progress
@@ -101,7 +99,6 @@ export function VideoSlot({ state, catalog, error: requiredError }: { state: Pro
       id="video-title"
       icon={ImageIcon}
       title="Demo"
-      className="desk:flex-1 [container-type:inline-size]"
       aside={
         missing ? (
           <span id="video-error" className="inline-flex items-center gap-[4px] text-cap text-danger">
